@@ -451,9 +451,15 @@ def delete_post(
     user_id: Annotated[str, Depends(get_current_user_id)],
 ):
     db = DbManager()
+    # 删帖是物理删除（FK 级联清评论），评论事件 key 只能删前取
+    comment_ids = db.forum.list_comment_ids(post_id)
     ok = db.forum.delete_post(post_id, user_id)
     if not ok:
         raise HTTPException(status_code=403, detail="只能删除自己的帖子")
+    # 先子后父：评论与投票结束事件都属于这帖，留下就是指向 404 的孤儿卡片
+    for cid in comment_ids:
+        retract_event(source="forum", dedup_key=f"forum_comment:{cid}")
+    retract_event(source="forum", dedup_key=f"forum_poll_close:{post_id}")
     retract_event(source="forum", dedup_key=f"forum_post:{post_id}")
     return {"ok": True}
 

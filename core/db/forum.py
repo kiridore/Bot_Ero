@@ -123,6 +123,14 @@ class ForumManager:
         self.conn.commit()
         return True
 
+    def list_comment_ids(self, post_id):
+        """该帖全部评论 id（含软删占位行），升序。删帖前取，用于撤回各自的时间线事件。"""
+        self.cur.execute(
+            "SELECT id FROM forum_comments WHERE post_id = ? ORDER BY id",
+            (post_id,),
+        )
+        return [row[0] for row in self.cur.fetchall()]
+
     def delete_post(self, post_id, author_user_id):
         """硬删除（级联删除评论/选项/投票/标签关联通过 FK CASCADE）。"""
         self.cur.execute(

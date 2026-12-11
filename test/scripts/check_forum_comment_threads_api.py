@@ -188,6 +188,81 @@ with patch("webapp.forum.app.emit_event") as m_emit, patch("webapp.forum.app.ret
     g2 = client.get(f"/api/forum/posts/{pid3}/comments?page_size=2&cursor={g['next_cursor']}", headers=AH).json()
     check("正序翻页第二页", [t["id"] for t in g2["items"]] == ids[2:] and g2["next_cursor"] is None)
 
+# —— 删帖连带撤回：该帖的回复与投票结束事件不得滞留（2.4.3）——
+with patch("webapp.forum.app.emit_event"), patch("webapp.forum.app.retract_event") as m_retract:
+    pid4 = client.post("/api/forum/posts", headers=AH, json={"type": "post", "title": "删帖连带"}).json()["id"]
+    a1 = client.post(f"/api/forum/posts/{pid4}/comments", headers=AH,
+                     json={"body_text": "一"}).json()["id"]
+    a2 = client.post(f"/api/forum/posts/{pid4}/comments", headers=BH,
+                     json={"body_text": "二", "parent_id": a1}).json()["id"]
+    r = client.delete(f"/api/forum/posts/{pid4}", headers=AH)
+    keys = [c.kwargs.get("dedup_key") for c in m_retract.call_args_list]
+    check("删帖 200", r.status_code == 200, r.text)
+    check("撤回评论事件 + 投票结束 + 帖子（先子后父）",
+          keys == [f"forum_comment:{a1}", f"forum_comment:{a2}",
+                   f"forum_poll_close:{pid4}", f"forum_post:{pid4}"], keys)
+    check("最后一次撤回是帖子本身", keys[-1] == f"forum_post:{pid4}")
+
+    m_retract.reset_mock()
+    pid5 = client.post("/api/forum/posts", headers=AH, json={"type": "post", "title": "无评论"}).json()["id"]
+    client.delete(f"/api/forum/posts/{pid5}", headers=AH)
+    keys5 = [c.kwargs.get("dedup_key") for c in m_retract.call_args_list]
+    check("无评论帖不撤评论", not any(k.startswith("forum_comment:") for k in keys5), keys5)
+
+    pid6 = client.post("/api/forum/posts", headers=AH, json={"type": "post", "title": "无评论之二"}).json()["id"]
+    client.delete(f"/api/forum/posts/{pid6}", headers=AH)
+    _c = sqlite3.connect(_db)
+    gone = _c.execute("SELECT COUNT(*) FROM forum_posts WHERE id = ?", (pid6,)).fetchone()[0]
+    _c.close()
+    check("无评论帖已删除", gone == 0)
+
+# —— 端到端：真实 emit/retract（真实 timeline_events 表），删帖后信息流不留残留 ——
+import core.timeline_client as _tlc  # noqa: E402
+
+
+class _TimelineInProcess:
+    """把 core.timeline_client 的 HTTP 调用转进本进程的 TestClient。"""
+
+    @staticmethod
+    def _call(method, url, **kw):
+        path = url.split("127.0.0.1:8765", 1)[-1]
+        return client.request(method, path, json=kw.get("json"),
+                              params=kw.get("params"), headers=kw.get("headers"))
+
+    def post(self, url, **kw):
+        return self._call("POST", url, **kw)
+
+    def request(self, method, url, **kw):
+        return self._call(method.upper(), url, **kw)
+
+
+def _feed():
+    return [e["title"] + "|" + (e.get("description") or "")
+            for e in client.get("/api/timeline", headers=AH).json()["events"]]
+
+
+with patch.object(_tlc, "requests", _TimelineInProcess()):
+    pid7 = client.post("/api/forum/posts", headers=AH,
+                       json={"type": "post", "title": "端到端帖"}).json()["id"]
+    client.post(f"/api/forum/posts/{pid7}/comments", headers=AH, json={"body_text": "端到端回复一"})
+    client.post(f"/api/forum/posts/{pid7}/comments", headers=BH, json={"body_text": "端到端回复二"})
+    poll = client.post("/api/forum/posts", headers=AH, json={
+        "type": "poll", "title": "端到端投票",
+        "polls": [{"title": "问", "allow_multi": False,
+                   "options": [{"text": "A"}, {"text": "B"}]}],
+    }).json()["id"]
+    check("关闭投票 200", client.post(f"/api/forum/posts/{poll}/close", headers=AH).status_code == 200)
+
+    before = _feed()
+    for label in ("端到端帖", "端到端回复一", "端到端回复二", "端到端投票」已结束"):
+        check(f"删除前信息流含「{label}」", any(label in x for x in before))
+
+    check("删帖 200", client.delete(f"/api/forum/posts/{pid7}", headers=AH).status_code == 200)
+    check("删投票帖 200", client.delete(f"/api/forum/posts/{poll}", headers=AH).status_code == 200)
+    after = _feed()
+    for label in ("端到端帖", "端到端回复一", "端到端回复二", "端到端投票"):
+        check(f"删除后信息流无「{label}」", not any(label in x for x in after), after)
+
 print()
 print("PASS" if fail == 0 else f"{fail} FAILURES")
 raise SystemExit(1 if fail else 0)
