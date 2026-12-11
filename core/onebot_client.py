@@ -82,20 +82,26 @@ def fetch_group_members(group_id, timeout: float = 5) -> list[dict] | None:
     return members
 
 
-def fetch_group_list() -> set[int] | None:
-    """机器人所在的群号集合；接口不可用返回 None（不能当成“一个群都没有”）。"""
+def fetch_group_names() -> dict[int, str] | None:
+    """机器人所在的 {群号: 群名}；接口不可用返回 None（不能当成“一个群都没有”）。"""
     data = _call_onebot("get_group_list", {}, timeout=5)
     if not isinstance(data, list):
         return None
-    groups = set()
+    groups = {}
     for item in data:
         if not isinstance(item, dict):
             continue
         try:
-            groups.add(int(item["group_id"]))
+            groups[int(item["group_id"])] = str(item.get("group_name") or "").strip()
         except (KeyError, TypeError, ValueError):
             continue
     return groups
+
+
+def fetch_group_list() -> set[int] | None:
+    """机器人所在的群号集合；接口不可用返回 None（不能当成“一个群都没有”）。"""
+    groups = fetch_group_names()
+    return None if groups is None else set(groups)
 
 
 _NAME_TTL_OK = 60      # 命中

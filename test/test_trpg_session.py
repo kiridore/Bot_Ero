@@ -150,7 +150,9 @@ class TestPendingCleanup(IsolationMixin, unittest.TestCase):
     def _heartbeat(self, groups):
         plugin = TrpgSessionPlugin(_group_event([_text_seg("x")]))
         plugin.api = MockApiWrapper(_group_event([_text_seg("x")]))
-        with patch("plugins.trpg_session.fetch_group_list", return_value=groups):
+        # 集合形式只关心「群还在不在」，名字留空 → 不触发群名同步
+        names = None if groups is None else {gid: "" for gid in groups}
+        with patch("plugins.trpg_session.fetch_group_names", return_value=names):
             plugin._on_heartbeat()
         return plugin
 
@@ -171,7 +173,7 @@ class TestPendingCleanup(IsolationMixin, unittest.TestCase):
         self.assertTrue(party.pending_path(GROUP_ID).is_file())
 
     def test_no_pending_no_recording_skips_query(self):
-        with patch("plugins.trpg_session.fetch_group_list") as fetch:
+        with patch("plugins.trpg_session.fetch_group_names") as fetch:
             plugin = TrpgSessionPlugin(_group_event([_text_seg("x")]))
             plugin.api = MockApiWrapper(_group_event([_text_seg("x")]))
             plugin._on_heartbeat()
@@ -1207,7 +1209,7 @@ class TestHeartbeat(IsolationMixin, unittest.TestCase):
 
     def test_heartbeat_skips_poll_without_recordings(self):
         plugin = self._plugin()
-        with patch("plugins.trpg_session.fetch_group_list") as fake:
+        with patch("plugins.trpg_session.fetch_group_names") as fake:
             plugin._on_heartbeat()
         fake.assert_not_called()
 
@@ -1219,7 +1221,7 @@ class TestHeartbeat(IsolationMixin, unittest.TestCase):
             "roles": {}, "dir": path, "img_count": 0,
         }
         plugin = self._plugin()
-        with patch("plugins.trpg_session.fetch_group_list", return_value=set()):
+        with patch("plugins.trpg_session.fetch_group_names", return_value={}):
             plugin._on_heartbeat()
         self.assertFalse(runtime_context.is_group_recording(GROUP_ID))
         self.assertEqual(self.meta(path)["end"], datetime.fromtimestamp(now - 60).strftime("%Y-%m-%d %H:%M:%S"))
@@ -1680,3 +1682,61 @@ class TestPreparedCardSuffix(IsolationMixin, unittest.TestCase):
     def test_new_snapshot_not_touched(self):
         snap = {"user_id": "111", "rules": "coc7th", "occupation": "药剂师", "age": 28}
         self.assertIs(TrpgSessionPlugin._display_snapshot(snap), snap)
+
+
+class TestGroupRename(IsolationMixin, unittest.TestCase):
+    """群改名（含改回原名）要同步到准备卡片与正在录制的记录；已归档的记录保持历史值。"""
+
+    def setUp(self):
+        super().setUp()
+        self.use_temp_data_path()
+        from plugins import trpg_session as mod
+        mod._group_name_cache.clear()
+        self.addCleanup(mod._group_name_cache.clear)
+
+    def _heartbeat(self, names):
+        plugin = TrpgSessionPlugin(_group_event([_text_seg("x")]))
+        plugin.api = MockApiWrapper(_group_event([_text_seg("x")]))
+        with patch("plugins.trpg_session.fetch_group_names", return_value=names):
+            plugin._on_heartbeat()
+
+    def _start(self):
+        _run([_text_seg(".dm")], user_id=111, nickname="老张")
+        with patch("plugins.trpg_session.resolve_group_name", return_value="旧团名"):
+            _run([_text_seg("/跑团 记录 强制开始")], user_id=111)
+        return self.record_dir()
+
+    def _meta(self, path):
+        return json.loads((path / "meta.json").read_text(encoding="utf-8"))
+
+    def test_rename_updates_recording_title(self):
+        path = self._start()
+        self.assertEqual(self._meta(path)["group_name"], "旧团名")
+        self._heartbeat({GROUP_ID: "新团名"})
+        self.assertEqual(self._meta(path)["group_name"], "新团名")
+
+    def test_rename_back_restores_title(self):
+        path = self._start()
+        self._heartbeat({GROUP_ID: "新团名"})
+        self._heartbeat({GROUP_ID: "旧团名"})
+        self.assertEqual(self._meta(path)["group_name"], "旧团名")
+
+    def test_rename_updates_pending_card(self):
+        party.set_role(GROUP_ID, "111", "dm")
+        party.set_group_name(GROUP_ID, "旧团名")
+        self._heartbeat({GROUP_ID: "新团名"})
+        self.assertEqual(party.read_pending(GROUP_ID)["group_name"], "新团名")
+
+    def test_rename_refreshes_name_cache(self):
+        path = self._start()
+        with patch("plugins.trpg_session.resolve_group_name", return_value="不该再被调用") as resolver:
+            self._heartbeat({GROUP_ID: "新团名"})
+            from plugins.trpg_session import cached_group_name
+            self.assertEqual(cached_group_name(GROUP_ID), "新团名")
+        resolver.assert_not_called()
+
+    def test_finished_record_keeps_history(self):
+        path = self._start()
+        _run([_text_seg("/跑团 记录 结束")], user_id=111)
+        self._heartbeat({GROUP_ID: "改过的名字"})
+        self.assertEqual(self._meta(path)["group_name"], "旧团名")

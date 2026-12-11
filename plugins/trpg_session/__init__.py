@@ -9,7 +9,8 @@ from core.cq import at, text
 from core.config import WEB_BASE_URL
 from core.logger import logger
 from core.onebot_client import (
-    fetch_group_list, fetch_group_members, resolve_group_member_name, resolve_group_name,
+    fetch_group_list, fetch_group_members, fetch_group_names,
+    resolve_group_member_name, resolve_group_name,
 )
 from core.utils import register_plugin, download_image
 from core import character_store as store
@@ -206,6 +207,29 @@ def _ensure_record_group_name(record_path, group_id) -> None:
         records.rewrite_meta(record_path, meta)
     except Exception:
         logger.exception("补写群名失败：%s", record_path)
+
+
+def _sync_group_name(group_id, name: str) -> None:
+    """群改名后同步「正在准备 / 正在录制」的那份群名（已归档的记录保持历史值）。"""
+    name = (name or "").strip()
+    if not name:
+        return
+    if _group_name_cache.get(group_id) != name:
+        _group_name_cache[group_id] = name
+    session = runtime_context.get_recording_session(group_id)
+    if session:
+        record_path = session.get("dir")
+        try:
+            meta = records.read_meta(record_path) if record_path else None
+            if meta and meta.get("group_name") != name:
+                meta["group_name"] = name
+                records.rewrite_meta(record_path, meta)
+        except Exception:
+            logger.exception("同步录制群名失败：%s", group_id)
+    try:
+        party.set_group_name(group_id, name)
+    except Exception:
+        logger.exception("同步准备卡片群名失败：%s", group_id)
 
 
 def recover_recordings() -> int:
@@ -447,12 +471,17 @@ class TrpgSessionPlugin(TimedHeartbeatPlugin):
         preparing = _preparing_group_ids()
         if not active and not preparing:
             return
-        groups = fetch_group_list()
-        if groups is None:
+        names = fetch_group_names()
+        if names is None:
             return
+        groups = set(names)
         for group_id in active:
             if group_id not in groups:
                 _auto_finish(group_id, "群已解散")
+        # 群改名（含改回原名）要在准备卡片与录制中记录上体现
+        for group_id in list(active) + list(preparing):
+            if group_id in groups:
+                _sync_group_name(group_id, names.get(group_id, ""))
         # 只准备了没开录、群就散了：清掉 pending.json，否则网页一直挂着一条「准备中」
         for group_id in preparing:
             if group_id not in groups:
