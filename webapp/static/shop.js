@@ -96,7 +96,7 @@ function renderShop(data) {
   for (const item of data.items) {
     const card = document.createElement("article");
     card.className = "shop-item";
-    card.dataset.reveal = "";
+    card.dataset.reveal = "card";
     if (item.owned) card.classList.add("owned");
 
     let status = "";

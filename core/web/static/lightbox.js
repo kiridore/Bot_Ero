@@ -9,10 +9,21 @@
     if (!overlay) return;
     var el = overlay;
     overlay = null;
-    el.classList.add("closing");
-    setTimeout(function () {
+    var finish = function () {
       if (el.parentNode) el.parentNode.removeChild(el);
-    }, 200);
+    };
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || typeof el.ontransitionend === "undefined") {
+      finish();
+      return;
+    }
+    el.classList.add("closing");
+    var timer = setTimeout(finish, 400); // 兜底：元素不可见/过渡被打断时不致残留
+    el.addEventListener("transitionend", function (e) {
+      if (e.target !== el) return; // 子元素（img）的 transitionend 不截断关闭
+      clearTimeout(timer);
+      finish();
+    });
   }
 
   function open(url, caption) {

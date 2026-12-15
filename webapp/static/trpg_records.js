@@ -43,7 +43,7 @@ function recordRow(r) {
     `${r.message_count || 0} 条消息`,
   ].join(" · ");
   return `
-    <a class="trpg-row" data-reveal href="${href}">
+    <a class="trpg-row" data-reveal="row" href="${href}">
       <div class="trpg-row-head">
         <strong>${escapeHtml(r.group_name || `团 ${r.group_id}`)}</strong>
         ${stateBadge(r)}

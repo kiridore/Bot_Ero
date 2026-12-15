@@ -96,6 +96,55 @@ html {
   background: transparent;
 }
 
+/* —— 顶部导航条（nav.js 注入 DOM，样式归位共享层；token 全部来自 :root）—— */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 1.1rem;
+  padding: 0.55rem max(1.25rem, calc((100vw - 880px) / 2));
+  background: var(--paper-card);
+  border-bottom: 1px solid var(--rule);
+  font-family: Georgia, "Songti SC", "Noto Serif SC", "SimSun", serif;
+  font-size: 0.85rem;
+}
+
+.site-nav-brand {
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav-brand:hover {
+  color: var(--accent-ink);
+}
+
+.site-nav-sep {
+  flex-shrink: 0;
+  border-left: 1px solid var(--rule);
+  height: 1rem;
+  align-self: center;
+}
+
+.site-nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  padding-bottom: 0.1rem;
+  border-bottom: 1px solid transparent;
+}
+
+.site-nav a:hover {
+  color: var(--ink);
+}
+
+.site-nav a.active {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+
 .toolbar {
   position: sticky;
   top: 0;
@@ -374,7 +423,7 @@ main {
   border-radius: var(--radius-sm);
   overflow: hidden;
   cursor: zoom-in;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
 }
 
 .card:hover {
@@ -453,7 +502,7 @@ main {
   max-height: 82vh;
   object-fit: contain;
   border-radius: var(--radius-sm);
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-fast) var(--ease);
 }
 
 .lightbox.is-loading img {

@@ -266,7 +266,7 @@
   color: var(--ink-soft);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
 }
 
 .trpg-fab-btn svg {
@@ -370,7 +370,7 @@
 .trpg-sheet.is-link {
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease);
 }
 
 .trpg-sheet.is-link:hover,

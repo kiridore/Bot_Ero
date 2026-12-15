@@ -111,7 +111,7 @@
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
 }
 .alarm-type-btn:hover,
 .weekday-btn:hover { border-color: var(--accent); }

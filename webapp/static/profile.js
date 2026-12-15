@@ -138,7 +138,7 @@ function renderTitles() {
   for (const t of filteredTitles()) {
     const card = document.createElement("article");
     card.className = `title-card${t.unlocked ? " unlocked" : ""}`;
-    card.dataset.reveal = "";
+    card.dataset.reveal = "card";
     const pct = Math.round(t.progress * 100);
     card.innerHTML = `
       <div class="title-row">
@@ -215,7 +215,7 @@ function appendCheckinCards(items) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "checkin-card";
-    card.dataset.reveal = "";
+    card.dataset.reveal = "card";
     const img = document.createElement("img");
     img.loading = "lazy";
     img.src = it.thumbnail_url || it.image_url;

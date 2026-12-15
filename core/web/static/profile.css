@@ -505,7 +505,7 @@
   text-align: center;
   cursor: pointer;
   margin-bottom: 1rem;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease);
 }
 
 .checkin-drop.dragover {

@@ -1,7 +1,8 @@
 /* ============================================================
    全站动效层（零依赖）
    - token 全部来自 base.css :root（--motion-* / --ease / --reveal-dist）
-   - 只动画 transform/opacity；prefers-reduced-motion 一键关闭
+   - 只动画 transform/opacity（装饰性例外见 specs/web-gallery.md：主题扩散 clip-path、加载脉动）
+   - prefers-reduced-motion 一键关闭
    - 滚动揭示依赖 <html>.js-motion（由 motion.js 注入）：
      JS 失败或不支持时内容保持可见（渐进增强）
    ============================================================ */
@@ -16,7 +17,7 @@
 }
 
 ::view-transition-new(root) {
-  animation: vt-fade-in var(--motion-slow) var(--ease) both;
+  animation: vt-fade-in var(--motion-base) var(--ease) both;
 }
 
 @keyframes vt-fade-out {
@@ -25,6 +26,67 @@
 
 @keyframes vt-fade-in {
   from { opacity: 0; transform: translateY(6px) scale(1.004); }
+}
+
+/* 顶栏跨页保持静止（主题切换过渡期除外：.theme-vt 下整页包括顶栏一起被圆形扩散覆盖） */
+html:not(.theme-vt) .site-nav {
+  view-transition-name: site-nav;
+}
+
+/* —— 主题切换圆形扩散（theme.js 在 <html> 上写 --vt-x/--vt-y/--vt-r 并加 .theme-vt）—— */
+html.theme-vt::view-transition-old(root) {
+  animation: none;
+}
+
+html.theme-vt::view-transition-new(root) {
+  animation: theme-reveal var(--motion-slow) var(--ease) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to   { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+/* —— 弹窗开关（<dialog>）：声明式；不支持 @starting-style/allow-discrete 的浏览器退化为瞬时开关 —— */
+dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--motion-base) var(--ease),
+    transform var(--motion-base) var(--ease),
+    overlay var(--motion-base) allow-discrete,
+    display var(--motion-base) allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--motion-base) var(--ease),
+    overlay var(--motion-base) allow-discrete,
+    display var(--motion-base) allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 /* —— 滚动进场揭示 ——
@@ -50,14 +112,32 @@
   }
 }
 
-/* —— 新条目进入（JS 通过 Motion.enter(el) 触发一次后自动移除类）—— */
-@keyframes motion-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
+/* —— 揭示语义分档：card 位移+微缩放、row 短位移、section 纯淡入；缺省保持 12px 位移 —— */
+[data-reveal="card"] {
+  --reveal-dist: 8px;
 }
 
-.entering {
-  animation: motion-enter var(--motion-base) var(--ease) both;
+[data-reveal="row"] {
+  --reveal-dist: 6px;
+}
+
+[data-reveal="section"] {
+  --reveal-dist: 0px;
+}
+
+[data-reveal="card"].revealed {
+  animation-name: reveal-pop;
+}
+
+@keyframes reveal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-dist, 8px)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* —— 弹性入场（骰子/强调数字等，需页面 JS 显式加类）—— */
@@ -71,7 +151,17 @@
   animation: motion-pop var(--motion-slow) var(--spring) both;
 }
 
-/* —— 按钮/链接按压反馈（瞬时，无 transition 覆盖页面自有过渡；触屏跳过避免粘滞）—— */
+/* —— 加载态脉动（motion.js 的 Motion.loading(el, on) 切换）—— */
+.motion-loading {
+  animation: motion-pulse 1.4s var(--ease) infinite;
+}
+
+@keyframes motion-pulse {
+  50% { opacity: 0.45; }
+}
+
+/* —— 按钮/链接按压反馈：independent scale 属性，不与页面自有 transform 抢属性；
+   瞬时，无 transition 覆盖页面自有过渡；触屏跳过避免粘滞 —— */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active,
   .btn-sm:active,
@@ -83,8 +173,17 @@
   .tl-detail:active,
   .forum-btn:active,
   .forum-link:active,
-  .activity-link:active {
-    transform: scale(0.96);
+  .activity-link:active,
+  .tools-btn:active,
+  .tools-icon-btn:active,
+  .tools-icon-btn-sm:active,
+  .cal-nav-btn:active,
+  .weekday-btn:active,
+  .trpg-tab:active,
+  .forum-tag:active,
+  .tools-tag:active,
+  .weekly-pager-btn:not(:disabled):active {
+    scale: 0.96;
   }
 }
 
@@ -99,8 +198,18 @@
   }
 
   [data-reveal].revealed,
-  .entering,
-  .motion-pop {
+  .motion-pop,
+  .motion-loading {
+    animation: none;
+  }
+
+  dialog,
+  dialog::backdrop,
+  .lightbox {
+    transition: none;
+  }
+
+  html.theme-vt::view-transition-new(root) {
     animation: none;
   }
 }

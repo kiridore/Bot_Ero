@@ -257,7 +257,7 @@
       const session = GalleryAuth.load();
       const wrap = document.createElement("div");
       wrap.className = "tools-card-wrap";
-      wrap.dataset.reveal = "";
+      wrap.dataset.reveal = "card";
       const a = document.createElement("a");
       a.className = "tools-card";
       a.href = item.url;

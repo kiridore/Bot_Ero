@@ -189,7 +189,7 @@
   function renderCommentItem(c, session) {
     const div = document.createElement("div");
     div.className = "forum-comment-item";
-    div.dataset.reveal = "";
+    div.dataset.reveal = "row";
     div.dataset.commentId = c.id;
     const meta = document.createElement("div");
     meta.className = "forum-comment-meta";
@@ -222,10 +222,11 @@
   async function loadComments(cursor) {
     const params = new URLSearchParams({ page_size: "30" });
     if (cursor) params.set("cursor", String(cursor));
+    if (window.Motion) Motion.loading(sentinel, true);
     const res = await fetch(`/api/forum/posts/${postId()}/comments?` + params.toString(), {
       headers: GalleryAuth.headers(),
     });
-    if (!res.ok) return;
+    if (!res.ok) { if (window.Motion) Motion.loading(sentinel, false); return; }
     const data = await res.json();
     if (!cursor) commentsList.innerHTML = "";
     const session = currentSession();
@@ -243,6 +244,7 @@
     commentCount.textContent = `(${data.total != null ? data.total : 0})`;
     window.__nextCommentCursor = data.next_cursor;
     sentinel.textContent = data.next_cursor ? "加载更多评论…" : "";
+    if (window.Motion) Motion.loading(sentinel, false);
   }
 
   function initObserver() {
@@ -274,7 +276,7 @@
     (post.polls || []).forEach(function (poll) {
       const block = document.createElement("div");
       block.className = "forum-poll-block";
-      block.dataset.reveal = "";
+      block.dataset.reveal = "section";
 
       // 子投票头：问题 + 单选/多选徽标
       const head = document.createElement("div");

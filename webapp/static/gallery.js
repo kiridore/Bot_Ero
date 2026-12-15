@@ -100,7 +100,7 @@ function appendCard(item) {
 
   const card = document.createElement("article");
   card.className = "card";
-  card.dataset.reveal = "";
+  card.dataset.reveal = "card";
   // 图片不可见（作者设为「仅打卡信息」或「隐藏」）：条目照常下发，图片位为空串
   const hasImage = Boolean(item.thumbnail_url || item.image_url);
   if (hasImage) {
@@ -157,13 +157,19 @@ function closeLightbox() {
     finalize();
     return;
   }
-  lightbox.addEventListener("transitionend", finalize, { once: true });
+  const onEnd = (e) => {
+    if (e.target !== lightbox) return; // 子元素（图片）的过渡事件不提前收尾
+    lightbox.removeEventListener("transitionend", onEnd);
+    finalize();
+  };
+  lightbox.addEventListener("transitionend", onEnd);
 }
 
 async function loadPage(reset = false) {
   if (loading || (!hasMore && !reset)) return;
   loading = true;
   sentinel.textContent = "加载中…";
+  if (window.Motion) Motion.loading(sentinel, true);
 
   if (reset) {
     page = 1;
@@ -182,6 +188,7 @@ async function loadPage(reset = false) {
 
   stats.textContent = `共 ${total} 张（已显示 ${countCards()}）`;
   sentinel.textContent = hasMore ? "向下滚动加载更多" : "已加载全部";
+  if (window.Motion) Motion.loading(sentinel, false);
   if (hasMore) page += 1;
   loading = false;
 }

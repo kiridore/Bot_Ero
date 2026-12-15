@@ -64,20 +64,22 @@
     if (tag) params.set("tag", tag);
     if (cursor) params.set("cursor", String(cursor));
     try {
+      if (window.Motion) Motion.loading(sentinel, true);
       const res = await fetch("/api/forum/posts?" + params.toString(), { headers: GalleryAuth.headers() });
-      if (!res.ok) { sentinel.textContent = "加载失败"; return; }
+      if (!res.ok) { sentinel.textContent = "加载失败"; if (window.Motion) Motion.loading(sentinel, false); return; }
       const data = await res.json();
       if (!cursor) list.innerHTML = "";
       if (!data.items || data.items.length === 0) {
         if (!cursor) list.innerHTML = '<p class="forum-empty">还没有帖子，<a class="forum-link" href="/forum/new">发第一篇</a></p>';
         sentinel.textContent = data.next_cursor ? "加载更多…" : "— 已经到底了 —";
+        if (window.Motion) Motion.loading(sentinel, false);
         return;
       }
       const frag = document.createDocumentFragment();
       data.items.forEach(function (it) {
         const div = document.createElement("div");
         div.className = "forum-item is-" + it.type;
-        div.dataset.reveal = "";
+        div.dataset.reveal = "row";
         const typeLabel = TYPE_LABEL[it.type] || it.type;
         const title = document.createElement("a");
         title.className = "forum-title";
@@ -116,8 +118,10 @@
       list.appendChild(frag);
       window.__nextCursor = data.next_cursor;
       sentinel.textContent = data.next_cursor ? "加载更多…" : "— 已经到底了 —";
+      if (window.Motion) Motion.loading(sentinel, false);
     } catch (e) {
       sentinel.textContent = "加载失败：" + e.message;
+      if (window.Motion) Motion.loading(sentinel, false);
     }
   }
 

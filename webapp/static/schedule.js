@@ -602,7 +602,7 @@ function renderAlarmList() {
   for (const item of listItems) {
     const card = document.createElement("article");
     card.className = "alarm-item";
-    card.dataset.reveal = "";
+    card.dataset.reveal = "card";
     const metaParts = [`#${item.id}`, item.is_private ? "仅我" : "群内公开"];
     if (item.recur_desc) metaParts.push(item.recur_desc);
     metaParts.push(item.fire_at);

@@ -112,7 +112,7 @@
   function renderEvent(ev, users) {
     const item = document.createElement("article");
     item.className = "tl-item";
-    item.dataset.reveal = "";
+    item.dataset.reveal = "row";
     item.dataset.eventId = ev.id;
 
     const head = document.createElement("div");
@@ -250,6 +250,7 @@
     if (loading || ended) return true;
     loading = true;
     setStatus("加载中…");
+    if (window.Motion) Motion.loading(sentinel, true);
     try {
       const params = new URLSearchParams({ page_size: String(PAGE_SIZE) });
       if (cursor) params.set("cursor", cursor);
@@ -264,6 +265,7 @@
       if (!res.ok) throw new Error("加载失败 " + res.status);
       appendPage(await res.json());
       sentinel.textContent = ended ? "— 已经到底了 —" : "加载中…";
+      if (window.Motion) Motion.loading(sentinel, !ended);
       return true;
     } catch (err) {
       setStatus(err.message || "加载失败");

@@ -3,9 +3,9 @@
    - 注入 <html>.js-motion 后 CSS 揭示层才生效（JS 失败内容可见）
    - 暴露 window.Motion：
        reveal(root?)          扫描并观察 [data-reveal]
-       stagger(root, step)    给未揭示元素按序分配交错延迟后观察
-       enter(el)              新条目进入动画（entering 类，动画后自动移除）
+       loading(el, on)        加载态脉动开关（.motion-loading）
        animateNumber(el,to,o) 数字滚动（easeOutCubic，duration/decimals 可配）
+   - 图片加载淡入：捕获 load 事件，对未缓存图片用 WAAPI 播一次 opacity 淡入
    - prefers-reduced-motion 下整体禁用
    ============================================================ */
 (function () {
@@ -15,6 +15,11 @@
   if (reduced) return;
 
   document.documentElement.classList.add("js-motion");
+
+  // 时长/曲线运行时读 :root token（唯一来源 base.css，不写死字面量）
+  var rootStyle = window.getComputedStyle(document.documentElement);
+  var FADE_DURATION = parseFloat(rootStyle.getPropertyValue("--motion-fast")) || 150;
+  var FADE_EASING = rootStyle.getPropertyValue("--ease").trim() || "ease-out";
 
   // 视口下方 25% 为预揭示区：卡片还在折叠线下就开始进场动画，
   // 滚动到时已完整可见，避免"滚到空白板面等卡片出现"
@@ -53,25 +58,9 @@
     }
   }
 
-  function stagger(root, stepMs) {
-    var els = (root || document).querySelectorAll("[data-reveal]:not(.revealed)");
-    var step = stepMs || 40;
-    for (var i = 0; i < els.length; i++) {
-      els[i].style.setProperty("--reveal-delay", Math.min(i * step, 300) + "ms");
-    }
-    reveal(root);
-  }
-
-  function enter(el) {
-    if (!el || reduced) return;
-    el.classList.remove("entering");
-    void el.offsetWidth; // 强制重排，允许同元素重复触发
-    el.classList.add("entering");
-    el.addEventListener(
-      "animationend",
-      function () { el.classList.remove("entering"); },
-      { once: true }
-    );
+  function loading(el, on) {
+    if (!el) return;
+    el.classList.toggle("motion-loading", !!on);
   }
 
   function animateNumber(el, to, opts) {
@@ -99,6 +88,31 @@
     }
     requestAnimationFrame(frame);
   }
+
+  // —— 图片加载淡入：load 不冒泡但捕获可拿到；缓存命中（complete）直接跳过避免闪，
+  //    灯箱内图片跳过（保留 is-loading 的 .25 占位语义）；WAAPI 无 fill，结束无残留状态 ——
+  var faded = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function fadeInImage(img) {
+    if (!img || typeof img.animate !== "function") return;
+    if (faded && faded.has(img)) return;
+    if (img.closest && img.closest(".lightbox")) return;
+    if (img.complete) return; // 已加载完（缓存命中/首帧前已解码）：不闪
+    if (faded) faded.add(img);
+    img.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: FADE_DURATION, easing: FADE_EASING }
+    );
+  }
+
+  document.addEventListener(
+    "load",
+    function (e) {
+      var t = e.target;
+      if (t && t.tagName === "IMG") fadeInImage(t);
+    },
+    true
+  );
 
   // 动态插入的内容自动接管：同一批新增的 [data-reveal] 元素自动交错揭示
   if ("MutationObserver" in window) {
@@ -137,8 +151,7 @@
 
   window.Motion = {
     reveal: reveal,
-    stagger: stagger,
-    enter: enter,
+    loading: loading,
     animateNumber: animateNumber,
     reduced: reduced
   };

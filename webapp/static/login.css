@@ -38,6 +38,7 @@
 .login-card input {
   width: 100%;
   padding: 0.55rem 0.7rem;
+  transition: border-color var(--motion-fast) var(--ease);
 }
 
 .login-card input:focus {

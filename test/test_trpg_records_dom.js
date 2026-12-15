@@ -123,7 +123,7 @@ check("nav 含跑团入口", nav && nav.innerHTML.includes('href="/trpg"') && na
 const activeNav = (nav.innerHTML.match(/<a href="([^"]+)" class="active"/) || [])[1];
 check("nav 高亮跑团入口", activeNav === "/trpg", String(activeNav));
 check("nav 只有一个高亮项", (nav.innerHTML.match(/class="active"/g) || []).length === 1);
-check("nav 已注入样式", headStyle && headStyle.tagName === "STYLE");
+check("nav 不再注入内联样式", headStyle === null && fs.readFileSync("core/web/static/base.css", "utf8").includes(".site-nav {"));
 
 // ── 页签条：/trpg 与 /trpg/records 共用且各自高亮 ─────────
 function activeTab(html) {

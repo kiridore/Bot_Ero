@@ -72,6 +72,7 @@
   padding: 0.12rem 0.55rem;
   border: 1px solid var(--line);
   text-decoration: none;
+  transition: border-color var(--motion-fast) var(--ease);
 }
 
 .forum-tag:hover { border-color: var(--accent); }
@@ -195,6 +196,7 @@
   font-size: 0.9rem;
   cursor: pointer;
   text-decoration: none;
+  transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
 }
 
 .forum-btn:hover { background: var(--accent-ink); }
@@ -276,6 +278,7 @@
   font-size: 0.78rem;
   color: var(--ink-soft);
   cursor: pointer;
+  transition: color var(--motion-fast) var(--ease);
 }
 .forum-comment-actions button:hover { color: var(--accent-ink); text-decoration: underline; }
 
