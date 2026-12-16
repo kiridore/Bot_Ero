@@ -1,0 +1,288 @@
+/* 活动 9：星芒雪夜。xmas-letter 仅在专属详情成功后插入。 */
+.xmas-edition { display: none; }
+.decor-christmas .profile-toolbar,
+.decor-christmas .activity-main {
+  max-width: 964px;
+  margin: 0 auto;
+  padding-inline: 22px;
+}
+.decor-christmas .profile-toolbar {
+  position: static;
+  padding-block: 14px;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+}
+.decor-christmas .auth-area { margin-left: auto; }
+.decor-christmas .xmas-edition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-ink);
+  font: 700 16px var(--serif);
+  letter-spacing: .12em;
+}
+.xmas-edition svg { width: 25px; }
+.xmas-edition i {
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+  font: italic 13px Georgia, serif;
+  letter-spacing: .04em;
+  color: var(--ink-soft);
+}
+.decor-christmas .activity-main { padding-top: 0; }
+.xmas-letter {
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--paper-card);
+  box-shadow: var(--shadow-lg);
+  margin-bottom: 34px;
+}
+
+/* 插画贴底，长标题只向上扩展夜空；图片失败时仍有深色衬底。 */
+.xmas-cover {
+  --sky: color-mix(in srgb, var(--tooltip-bg) 84%, var(--accent));
+  container-type: inline-size;
+  position: relative;
+  background: var(--sky);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  color: var(--on-overlay);
+}
+.xmas-cover::before, .xmas-cover picture, .xmas-title { grid-area: 1 / 1; }
+.xmas-cover::before { content: ""; width: 100%; aspect-ratio: 1100 / 380; }
+.xmas-cover::after {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 0;
+  border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  pointer-events: none;
+}
+.xmas-cover picture { position: absolute; inset: 0; overflow: hidden; }
+.xmas-cover img {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, currentColor 7%);
+}
+.xmas-title {
+  position: relative;
+  width: 51%;
+  text-align: center;
+  margin-top: 6.3cqw;
+  padding-bottom: 17cqw;
+  text-shadow: 0 2px 8px var(--sky);
+}
+.xmas-title h1 {
+  font: 700 clamp(22px, 4.35cqw, 44px)/1.35 var(--serif);
+  margin: .29em 0 0;
+  letter-spacing: .066em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.xmas-title .greeting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font: clamp(10px, 1.45cqw, 15px)/1.2 Georgia, serif;
+  letter-spacing: .32em;
+  color: color-mix(in srgb, var(--on-overlay) 51%, var(--gold));
+  white-space: nowrap;
+}
+.greeting::before, .greeting::after {
+  content: "";
+  width: 3.3em;
+  height: 1px;
+  background: currentColor;
+  opacity: .8;
+}
+.xmas-title svg {
+  display: block;
+  width: 13%;
+  margin: 1.1cqw auto 0;
+  color: color-mix(in srgb, var(--on-overlay) 30%, var(--gold));
+}
+
+/* 整条信封共用一个原图入口。 */
+.xmas-poster {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: relative;
+  min-height: 96px;
+  padding: 12px 34px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.xmas-poster:focus-visible { outline-offset: -5px; }
+.xmas-poster::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: repeating-linear-gradient(-52deg, var(--red) 0 11px, transparent 11px 18px,
+    var(--accent) 18px 29px, transparent 29px 36px);
+  opacity: .78;
+}
+.xmas-poster img {
+  height: 66px;
+  border: 3px solid var(--paper-card);
+  outline: 1px solid var(--rule);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-6deg);
+}
+.xmas-poster strong { font: 700 20px/1.5 var(--serif); letter-spacing: .07em; }
+.xmas-poster small {
+  display: block;
+  margin-top: 3px;
+  font: 11px Georgia, serif;
+  letter-spacing: .17em;
+  color: var(--ink-soft);
+}
+.xmas-poster .original {
+  color: var(--accent-ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.xmas-poster .original svg { width: 16px; vertical-align: -2px; }
+.xmas-poster .postmark {
+  width: 122px;
+  height: 72px;
+  margin: -6px 14px -6px auto;
+  color: var(--red);
+  opacity: .78;
+  transform: rotate(-8deg);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .xmas-poster img { transition: transform var(--motion-base) var(--ease); }
+  .xmas-poster:hover img { transform: rotate(-2deg) translateY(-3px); }
+}
+.xmas-poster:hover .original { text-decoration: underline; text-underline-offset: 4px; }
+
+.decor-christmas .works-head { gap: 14px; border: 0; padding: 0; }
+.decor-christmas .detail-section h2 {
+  display: flex;
+  align-items: center;
+  flex: auto;
+  gap: 10px;
+  font: 700 22px/1.45 var(--serif);
+  letter-spacing: .06em;
+  color: var(--accent-ink);
+  padding: 0;
+  border: 0;
+}
+.decor-christmas .detail-section h2::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 27px;
+  background: url("/static/img/xmas/holly.svg") center / contain no-repeat;
+}
+.decor-christmas .detail-section h2::after {
+  content: "";
+  flex: auto;
+  height: 5px;
+  background: radial-gradient(circle at right 3px center, var(--gold) 2px, transparent 3px),
+    linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.decor-christmas .status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-radius: 5px;
+  padding: 5px 12px;
+  font: 600 13px var(--sans);
+}
+.decor-christmas .status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.decor-christmas .badge-cancelled { background: var(--red-tint); color: var(--red); }
+.decor-christmas .badge-done { background: var(--tint); color: var(--ink-soft); }
+.decor-christmas .works-head a { font-size: 14px; color: var(--accent-ink); }
+.decor-christmas .activity-card { padding: 7px 24px 9px; }
+.decor-christmas .info-table { display: block; }
+.decor-christmas .info-table tbody {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+.decor-christmas .info-table tr {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px dashed var(--rule);
+  font: 15px/1.7 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.decor-christmas .info-table tr:first-child { border: 0; }
+.decor-christmas .info-table td { padding: 0; width: auto; }
+.decor-christmas .info-table td:first-child { font-size: 14px; letter-spacing: .06em; }
+.decor-christmas .work-input { padding: 12px; }
+.decor-christmas .work-block { margin-bottom: 14px; }
+.decor-christmas .work-block h3 { font: 700 17px/1.5 var(--serif); }
+.decor-christmas .member-list {
+  overflow: hidden;
+  gap: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper-card);
+}
+.decor-christmas .member-row { font-size: 14px; padding: 12px 20px; gap: 6px 14px; }
+.decor-christmas .member-row:last-child { border: 0; }
+.decor-christmas .member-me { background: color-mix(in srgb, var(--paper-card) 35%, var(--accent-soft)); }
+.decor-christmas .member-row .seq { font: italic 16px Georgia, serif; color: var(--red); }
+
+@media (min-width: 761px) {
+  .decor-christmas .info-table tr:nth-child(2) { border: 0; }
+}
+@media (max-width: 760px) {
+  .decor-christmas .profile-toolbar { padding: 11px 15px; }
+  .decor-christmas .activity-main { padding-inline: 15px; }
+  .decor-christmas .xmas-edition { font-size: 14px; gap: 7px; letter-spacing: .06em; }
+  .xmas-edition i { font-size: 11px; padding-left: 7px; }
+  .xmas-edition svg { width: 21px; }
+  .xmas-letter { border-radius: 12px; margin-bottom: 25px; }
+  .xmas-poster { min-height: 78px; gap: 13px; padding: 11px 16px 14px; }
+  .xmas-poster img { height: 50px; border-width: 2px; }
+  .xmas-poster strong { font-size: 17px; }
+  .xmas-poster small { font-size: 9px; letter-spacing: .12em; }
+  .xmas-poster .original { font-size: 13px; }
+  .xmas-poster .postmark { width: 76px; height: 56px; margin-right: 0; }
+  .decor-christmas .detail-section { margin-bottom: 24px; }
+  .decor-christmas .detail-section h2 { font-size: 19px; gap: 8px; }
+  .decor-christmas .detail-section h2::before { width: 23px; height: 22px; }
+  .decor-christmas .works-head { margin-bottom: 11px; gap: 11px; }
+  .decor-christmas .detail-section .primary { padding: 7px 12px; font-size: 13px; }
+  .decor-christmas .status-badge { padding: 4px 9px; font-size: 12px; }
+  .decor-christmas .activity-card { padding: 5px 16px; }
+  .decor-christmas .info-table tbody { grid-template-columns: minmax(0, 1fr); }
+  .decor-christmas .info-table tr { font-size: 14px; grid-template-columns: 5.6em minmax(0, 1fr); padding: 9px 0; }
+  .decor-christmas .info-table td:first-child { font-size: 13px; }
+  .decor-christmas .member-row { padding: 10px 14px; gap: 5px 9px; }
+  .decor-christmas .member-time { font-size: 12px; }
+}
+@media (max-width: 560px) {
+  .xmas-cover::before { aspect-ratio: 520 / 336; }
+  .xmas-title { width: 85%; margin-top: 8.8cqw; padding-bottom: 37.8cqw; }
+  .xmas-title h1 { font-size: 6.15cqw; margin-top: .36em; letter-spacing: .045em; }
+  .xmas-title .greeting { font-size: 2.5cqw; gap: .8em; letter-spacing: .29em; }
+  .xmas-title svg { margin-top: 1.55cqw; width: 16%; }
+}
+@media (max-width: 366px) {
+  .xmas-poster .postmark, .xmas-edition i { display: none; }
+  .xmas-poster .original { margin-left: auto; }
+  .decor-christmas .works-head { gap: 7px; }
+}

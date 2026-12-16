@@ -1,4 +1,4 @@
-"""离线浏览器验收：py -3.13 test/browser/paper.py layout|core|motion [--screenshots 目录]。"""
+"""离线浏览器验收：py -3.13 test/browser/paper.py layout|core|motion|christmas [--screenshots 目录]。"""
 
 import argparse
 import json
@@ -245,6 +245,136 @@ def layout(browser, shots):
         print(f'layout: {theme or "paper"} 27 pages × 4 widths', flush=True)
 
 
+def christmas(browser, shots):
+    title = '2026 板油星芒节之夜'
+    path = ORIGIN + '/activities/9'
+    api = ORIGIN + '/api/activities/9'
+    poster = '/static/img/activity9_christmas.jpg'
+    member = dict(MEMBER, images=[], next_user_id='10002')
+    partner = dict(member, user_id='10002', nickname='林风', seq=2, next_user_id=ME['user_id'])
+    act = dict(ACT, id=9, title=title, type='match', status='running', members=[member, partner],
+               created_by='10002', signup_deadline='2026-12-20 22:00:00', deadline='2026-12-24 20:00:00')
+    me = dict(member=member, can_submit=True)
+    for theme in ('', 'dark', 'mono'):
+        page = new_page(browser, theme, reduce=True)
+        page.route(api, lambda r: r.fulfill(json=act))
+        page.route(api + '/me', lambda r: r.fulfill(json=me))
+        page.goto(path)
+        heading = page.locator('.xmas-letter h1')
+        assert heading.inner_text() == title
+        assert page.locator('.member-me .member-next').inner_text() == '下家：林风'
+        assert not page.locator('.works-head a').count() and page.locator('#submitBtn').is_visible()
+        assert page.locator('.info-table td:first-child').all_inner_texts() == [
+            '类型', '发起时间', '报名结束', '截止时间', '当前状态', '参加人员']
+        assert act['description'] not in page.locator('main').inner_text()
+        for width in (390, 320, 560, 561, 760, 761, 768, 1440):
+            height = 900 if width == 1440 else 844
+            page.set_viewport_size(dict(width=width, height=height))
+            page.wait_for_function("""() => {
+                const img = document.querySelector('.xmas-cover img');
+                return img.currentSrc.endsWith(innerWidth <= 560 ? 'snow-phone.webp' : 'snow-wide.webp')
+                    && img.complete && img.naturalWidth > 0;
+            }""")
+            label = f'christmas-{theme or "paper"}-{width}'
+            if width in (390, 1440):
+                y = page.locator('.works-head h2').first.bounding_box()['y']
+                print(f'{label}: y={y:.1f}')
+                assert y <= (550 if width == 390 else 650)
+                for item in (heading, page.get_by_text(act['deadline']), page.locator('.status-badge')):
+                    box = item.bounding_box()
+                    assert 0 <= box['y'] < box['y'] + box['height'] <= height
+                snapshot(page, shots, label)
+            for value in (title, title + ' · 一起拆开来自远方的圣诞礼物', 'snow' * 22):
+                heading.evaluate('(el, text) => el.textContent = text', value)
+                # 手机树顶在画面高度 37.4% 处；横幅在宽度 76.6% 以右。
+                assert heading.evaluate("""el => {
+                    const h = el.getBoundingClientRect(), i = document.querySelector('.xmas-cover img').getBoundingClientRect();
+                    return document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth + 1
+                        && el.scrollHeight <= el.clientHeight + 1 && (innerWidth <= 560
+                            ? h.bottom <= i.top + i.height * .374 : h.right <= i.left + i.width * .766);
+                }"""), (label, value)
+            heading.evaluate('(el, text) => el.textContent = text', title)
+        link = page.locator('.xmas-poster')
+        link.hover()
+        assert not page.locator('.xmas-letter').evaluate('el => el.getAnimations({subtree:true}).length')
+        assert link.get_attribute('href') == poster and link.get_attribute('target') == '_blank'
+        assert link.get_attribute('rel') == 'noopener'
+        link.focus()
+        assert link.evaluate('el => el === document.activeElement')
+        if not theme:
+            page.context.route(ORIGIN + poster, respond)
+            with page.expect_popup() as opened:
+                page.keyboard.press('Enter')
+            original = opened.value
+            original.wait_for_load_state()
+            assert original.url == ORIGIN + poster and original.locator('img').evaluate('i => i.naturalWidth > 0')
+            original.close()
+            assert page.url == path
+        page.close()
+
+    page = new_page(browser)
+    images = []
+    page.on('request', lambda r: images.append(r.url) if '/static/img/' in r.url else None)
+    page.route(ORIGIN + '/activities/10', lambda r: r.fulfill(path=STATIC / 'activities_detail.html'))
+    page.route(ORIGIN + '/api/activities/10/me', lambda r: r.fulfill(json=me))
+    page.goto(ORIGIN + '/activities/10')
+    assert page.locator('.info-table strong').inner_text() == ACT['title']
+    assert page.get_by_text('详情', exact=True).is_visible() and page.get_by_text(act['description']).is_visible()
+    assert not page.locator('.xmas-letter').count() and not images
+
+    # 用后端重新返回的状态驱动重绘，不替换页面的渲染函数或事件处理器。
+    act.update(status='open', created_by=ME['user_id'], members=[partner])
+    me.update(member=None, can_submit=False)
+    page.route(api, lambda r: r.fulfill(json=act))
+    page.route(api + '/me', lambda r: r.fulfill(json=me))
+
+    def join(route):
+        assert route.request.method == 'POST'
+        act['members'].append(member)
+        me.update(member=member, block_reason='not_started')
+        route.fulfill(json={'ok': True})
+
+    page.route(api + '/join', join)
+    page.goto(path)
+    assert page.locator('.status-badge').inner_text() == '报名中'
+    assert page.locator('a[href="/activities/9/manage"]').is_visible()
+    page.locator('#joinBtn').click()
+    page.get_by_text('活动未开始，开始后才能提交').wait_for()
+    assert not page.locator('#joinBtn').count()
+    assert page.locator('.xmas-letter').count() == page.locator('.xmas-poster').count() == 1
+    act.update(status='running', type='relay', members=[dict(member, received_at=WHEN)])
+    me.update(can_submit=True)
+    page.reload()
+    page.locator('#turnCountdown').wait_for()
+    assert page.locator('.works-head a').is_visible() and page.get_by_text('2 天').is_visible()
+    assert page.locator('.status-badge').inner_text() == '进行中'
+    page.route(api + '/submit', lambda r: r.fulfill(json={'ok': True}))
+    page.locator('#myContent').fill('铃铛')
+    with page.expect_request(api + '/submit') as posted:
+        page.locator('#submitBtn').click()
+    assert posted.value.method == 'POST' and '铃铛' in posted.value.post_data
+    page.locator('#myContent:placeholder-shown').wait_for()
+    act.update(ARCHIVE)
+    me.update(member=None, can_submit=False)
+    visit(page, '/activities/9')
+    assert page.locator('.status-badge').inner_text() == '已结束'
+    assert not page.locator('.works-head a, #submitBtn, #joinBtn').count()
+    with page.expect_download() as download:
+        page.locator('#shareBtn').click()
+    assert download.value.suggested_filename == 'activity-9.png'
+    assert int.from_bytes(download.value.path().read_bytes()[16:20], 'big') == 720
+    act.update(status='cancelled', title=title)
+    page.route('**/snow-*.webp', lambda r: r.fulfill(body=b'bad', content_type='image/webp'))
+    page.reload()
+    assert page.locator('.status-badge').inner_text() == '已取消'
+    assert not page.locator('#joinBtn, #submitBtn, #shareBtn, .works-head a, .work-block').count()
+    page.wait_for_function("document.querySelector('.xmas-cover img').complete")
+    assert page.locator('.xmas-cover img').evaluate('i => !i.naturalWidth')
+    assert page.locator('.xmas-cover h1').inner_text() == title and page.locator('.info-table').is_visible()
+    snapshot(page, shots, 'christmas-no-image')
+    page.close()
+
+
 def settle(page):
     page.evaluate('''async () => {
         await new Promise(requestAnimationFrame);
@@ -461,7 +591,7 @@ def motion(browser, shots):
 
 
 if __name__ == '__main__':
-    suites = {'layout': layout, 'core': core, 'motion': motion}
+    suites = {'layout': layout, 'core': core, 'motion': motion, 'christmas': christmas}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=suites)
     parser.add_argument('--screenshots', type=Path)

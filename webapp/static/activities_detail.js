@@ -275,16 +275,17 @@ function renderDetail() {
   // 1057613133=SUPER_USER，与 core/base.py 及 activities_manage.js 同步
   const isOwner = session && myUid && (String(act.created_by) === String(myUid) || String(myUid) === "1057613133");
 
+  const christmas = document.documentElement.classList.contains("decor-christmas");
+  const status = statusBadge(act.status) + (isOwner && (act.status === "open" || isRunning)
+    ? ` <a href="/activities/${act.id}/manage">管理</a>` : "");
   const rows = [
-    infoRow("标题", `<strong>${escapeHtml(act.title)}</strong>${statusBadge(act.status)}`
-      + (isOwner && (act.status === "open" || act.status === "running")
-        ? ` <a href="/activities/${act.id}/manage">管理</a>` : "")),
+    christmas ? "" : infoRow("标题", `<strong>${escapeHtml(act.title)}</strong>${status}`),
     infoRow("类型", TYPE_LABEL[act.type] || act.type),
     infoRow("发起时间", escapeHtml(act.created_at || "-")),
     infoRow("报名结束", escapeHtml(act.signup_deadline || "—")),
     infoRow("截止时间", escapeHtml(act.deadline || "—")),
     infoRow("当前状态", STATUS_LABEL[act.status] || act.status),
-    infoRow("详情", act.description ? richDescHtml(act.description) : "—"),
+    christmas ? "" : infoRow("详情", act.description ? richDescHtml(act.description) : "—"),
     infoRow("参加人员", `${act.members.length} 人`),
   ];
   if (act.type === "relay" && act.hours_per_user) {
@@ -352,7 +353,7 @@ function renderDetail() {
 
   mainEl.innerHTML = `
     <section class="detail-section">
-      <h2>活动信息</h2>
+      ${christmas ? `<div class="works-head"><h2>活动信息</h2>${status}</div>` : "<h2>活动信息</h2>"}
       <div class="activity-card">
         <table class="info-table">${rows.join("")}</table>
       </div>
@@ -369,6 +370,11 @@ function renderDetail() {
     ${mySubmissionBlock(meCache)}
     ${submitBlock(meCache)}
     ${worksBlock}`;
+  if (christmas) {
+    const card = document.getElementById("christmasCard").content.cloneNode(true);
+    card.querySelector("h1").textContent = act.title;
+    mainEl.prepend(card);
+  }
   const sb = document.getElementById("submitBtn");
   if (sb) sb.addEventListener("click", submitWork);
   const myFiles = document.getElementById("myFiles");

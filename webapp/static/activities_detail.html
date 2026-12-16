@@ -18,93 +18,53 @@
   <link rel="stylesheet" href="/shared/motion.css" />
   <link rel="stylesheet" href="/shared/profile.css" />
   <link rel="stylesheet" href="/static/activities.css" />
-  <style>
-    /* —— 活动 9 圣诞主题：只在 <html> 挂 decor-christmas 时生效，颜色全走主题 token —— */
-    html.decor-christmas body {
-      background-image:
-        radial-gradient(color-mix(in srgb, var(--green) 18%, transparent) 1px, transparent 1px),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--green) 26%, var(--paper)) 0%,
-          var(--paper) 38%,
-          color-mix(in srgb, var(--red) 14%, var(--paper)) 100%);
-    }
-    .xmas-poster { display: none; }
-    html.decor-christmas .xmas-poster {
-      display: block;
-      margin: 0 auto;
-      padding-bottom: 0;
-    }
-    .xmas-poster img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 6px double var(--gold);
-      border-radius: var(--radius-md);
-      background: var(--paper-card);
-      box-shadow: var(--shadow-lg);
-    }
-    .xmas-poster figcaption {
-      margin-top: 8px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--ink-soft);
-    }
-    html.decor-christmas .detail-section h2 {
-      color: var(--green);
-      border-bottom: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
-      padding-bottom: 4px;
-    }
-    html.decor-christmas .activity-card {
-      border-color: color-mix(in srgb, var(--gold) 60%, var(--rule));
-      background: color-mix(in srgb, var(--paper-card) 88%, var(--green));
-    }
-
-    /* —— 圣诞装饰件：默认隐藏，只在活动 9 显示 —— */
-    .xmas-deco-top { display: none; }
-
-    /* 顶部彩灯串：整条居中铺开，不重复平铺 */
-    html.decor-christmas .xmas-deco-top {
-      display: block;
-      margin: 0 auto;
-      padding: 0.75rem 1.25rem 0;
-      text-align: center;
-    }
-    html.decor-christmas .xmas-deco-top img {
-      display: block;
-      width: 100%;
-      max-width: 380px;
-      height: auto;
-      margin: 0 auto;
-      opacity: 0.9;
-    }
-
-    /* 「活动信息」标题旁的冬青 */
-    html.decor-christmas #detailMain > .detail-section:first-child h2::after {
-      content: "";
-      display: inline-block;
-      width: 40px;
-      height: 40px;
-      margin-left: 8px;
-      vertical-align: -13px;
-      background: url("/static/img/xmas/holly.svg") center / contain no-repeat;
-    }
-  </style>
+  <link rel="stylesheet" href="/static/activities_christmas.css" />
 </head>
 <body>
   <header class="toolbar profile-toolbar">
+    <span class="xmas-edition">
+      <svg viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12v11h20V12M2 7h24v5H2z"/>
+        <path stroke="var(--red)" d="M14 23V7C9 8 5 7 6 4s6-3 8 3c2-6 7-6 8-3s-3 4-8 3Z"/>
+      </svg>
+      圣诞特刊 <i>Nº 09</i>
+    </span>
     <div class="auth-area" id="authArea"></div>
   </header>
 
-  <div class="profile-main xmas-deco-top" aria-hidden="true">
-    <img src="/static/img/xmas/lights.svg" alt="" />
-  </div>
-
-  <figure class="profile-main xmas-poster">
-    <a href="/static/img/activity9_christmas.jpg" target="_blank" rel="noopener">
-      <img src="/static/img/activity9_christmas.jpg" alt="2026 板油星芒节之夜 · 活动企划" />
-    </a>
-    <figcaption>2026 板油星芒节之夜 · 活动企划（点击看大图）</figcaption>
-  </figure>
+  <template id="christmasCard">
+    <div class="xmas-letter">
+      <div class="xmas-cover">
+        <picture>
+          <source media="(max-width: 560px)" srcset="/static/img/xmas/snow-phone.webp" />
+          <img src="/static/img/xmas/snow-wide.webp" alt="" />
+        </picture>
+        <div class="xmas-title">
+          <div class="greeting" aria-hidden="true">MERRY CHRISTMAS</div>
+          <h1></h1>
+          <svg viewBox="0 0 110 22" fill="currentColor" aria-hidden="true">
+            <path d="M0 11h37m36 0h37" stroke="currentColor"/>
+            <path d="M55 0l2 8 7 3-7 2-2 9-2-9-7-2 7-3zm-14 8 3 3-3 3-3-3zm28 0 3 3-3 3-3-3Z"/>
+          </svg>
+        </div>
+      </div>
+      <a class="xmas-poster" href="/static/img/activity9_christmas.jpg" target="_blank" rel="noopener">
+        <img src="/static/img/activity9_christmas.jpg" alt="" />
+        <span><strong>活动企划</strong><small aria-hidden="true">INVITATION</small></span>
+        <svg class="postmark" viewBox="0 0 124 77" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="84" cy="38" r="34" stroke-width="1.7"/>
+          <circle cx="84" cy="38" r="30" stroke-dasharray="2 2"/>
+          <path d="M2 28q12 -9 24 0t25 0M2 36q12 -9 24 0t25 0M2 44q12 -9 24 0t25 0M2 52q12 -9 24 0t25 0" stroke-width="1.6"/>
+          <g transform="translate(84 38)" stroke-width="2" stroke-linecap="round">
+            <path id="snowArm" d="M0 -21V21M-5 -16L0 -11L5 -16M-5 16L0 11L5 16"/>
+            <use href="#snowArm" transform="rotate(60)"/>
+            <use href="#snowArm" transform="rotate(120)"/>
+          </g>
+        </svg>
+        <span class="original">查看原图 <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 3h5v5m0-5L7 11m0-7H3v11h11v-4"/></svg></span>
+      </a>
+    </div>
+  </template>
 
   <main class="profile-main activity-main" id="detailMain">
     <p class="loading-msg">加载中…</p>

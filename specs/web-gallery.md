@@ -67,6 +67,7 @@ Web 端按功能域拆分为 **12 个模块（`gallery`/`guestbook`/`profile`/`t
 - Constraint: D 版 27 页共享纸面与卡纸、松柏绿、细分隔，标题用 `--serif`，正文与操作用 `--sans`；保留键盘焦点与所有入口。320/390/768/1440px 禁止整页横溢，长表/热图局部滚动。装饰不得拦截点击，媒体、二维码、活动 9 号皮肤、离屏导出按各自用途保留。浏览器样本见 `test/browser/paper.py`。
 - Constraint: 全站配色主题：`base.css` 内 `:root[data-theme="dark"]`（夜间，暖暗色）与 `:root[data-theme="mono"]`（上班摸鱼，低饱和灰白 + `img { filter: grayscale(0.85) }` 低饱和灰化图片（保留少量饱和度，避免全黑白观感突兀））覆盖 token；`theme.js` 由每个页面 `<head>` 在 `/shared/base.css` 之前以同步 `<script>` 引用，首帧前依 localStorage 键 `botero_theme`（取值 `""`/`mono`/`dark`，非法回退默认）设置 `<html data-theme>` 防闪白；设置页经 `window.BoteroTheme.get()/set(v)` 读写；`set(v)` 在支持 `document.startViewTransition` 且非 reduced-motion 时以圆形扩散（motion.css `theme-reveal`，`<html class="theme-vt">` + `--vt-x`/`--vt-y`/`--vt-r`，圆心取最后一次 `pointerdown` 位置、缺省视口中心）过渡，否则同步瞬切。主题为浏览器本地偏好，**MUST NOT** 写入服务端个人设置。
 - Constraint: 派生淡染色（悬浮底、遮罩、红 tint、热力图色阶）MUST 经 `--tint`/`--tint-strong`/`--red-tint`/`--red-tint-strong`/`--heat-*` token 或模块内 `color-mix()` 套 `:root` token 表达（主题切换自动跟随）；模块 CSS **MUST NOT** 引入新的硬编码颜色或独立色阶。
+- Constraint: 仅 `/activities/9` 使用「星芒雪夜」圣诞贺卡，标题来自活动数据，信封在新标签打开原企划 JPG。「活动信息」省略「详情」整行，不修改存储、列表和编辑页；普通详情保留标题与详情，不下载节日图片。状态、权限、投稿与作品导出不受皮肤影响。离线验证：`py -3.13 test/browser/paper.py christmas`。
 - Constraint: 第三方前端库 vendored 在 `webapp/static/vendor/`（当前仅 `html-to-image.min.js`，MIT，供活动详情页生成分享长图：离屏克隆「作品」区块 720px 宽、内联样式钉死浅色报纸色值不随主题、`pixelRatio: 1` 规避 iOS canvas 面积上限）；新增前端依赖优先考虑能否用已有库/原生 API 替代。
 
 ## Constraint: 全站动效层（motion.css / motion.js）

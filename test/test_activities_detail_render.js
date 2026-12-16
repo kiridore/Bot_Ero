@@ -39,6 +39,7 @@ const authArea = makeEl("div");
 authArea.id = "authArea";
 const els = { detailMain: mainEl, authArea, submitForm: null };
 global.document = {
+  documentElement: makeEl("html"),
   createElement: makeEl,
   body: makeEl("body"),
   getElementById(id) {
@@ -116,7 +117,9 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
 
   // 1. 我的提交区块：内容 + 图片卡片 + 可更新徽章
   check("含我的提交区块", html.includes("我的提交"));
-  check("详情富文本渲染加粗", html.includes("<strong>加粗</strong>"));
+  check("普通活动保留标题行与详情富文本", html.includes("<td>标题</td>") &&
+    html.includes("<td>详情</td>") && html.includes("<strong>加粗</strong>"));
+  check("接龙保留每人限时", html.includes("<td>每人限时</td><td>2 天</td>"));
   check("显示我的文字", html.includes("我的文字作品"));
   check("显示我的图片", html.includes("/archive/3/media/1-1.png"));
   check("图片为方形卡片", html.includes("img-grid") && html.includes("img-card"));
@@ -207,6 +210,8 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
     await shareBtn._listeners.click[0]();
     check("调用 toPng", pngCalls.length === 1);
     check("背景色为报纸色", pngCalls[0] && pngCalls[0].opts && pngCalls[0].opts.backgroundColor === "#f5efe0");
+    check("导出为 720px 作品图，不带节日装饰", pngCalls[0].node.style.cssText.includes("width:720px")
+      && pngCalls[0].node.innerHTML.includes("乙的作品") && !pngCalls[0].node.innerHTML.includes("xmas-"));
     check("下载文件名", ALL_ELS.some((e) => e.tagName === "a" && e.download === "activity-3.png"));
     check("离屏节点已清理", pngCalls[0] && pngCalls[0].node && !!pngCalls[0].node._removed);
     check("按钮文案复位", shareBtn.textContent === "生成分享长图");
