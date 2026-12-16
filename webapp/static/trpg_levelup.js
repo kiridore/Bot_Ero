@@ -129,7 +129,7 @@ function render() {
     <section class="settings-section">
       <h2>${escapeHtml(card.char_name)} 升级 · Lv.${level} → Lv.${level + 1}</h2>
       <p class="muted">职业 ${escapeHtml(card.class_name)}（生命骰 d${die}）· 种族 ${escapeHtml(card.race)} · 经验 ${xp} / ${threshold}</p>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>等级</th><td>${level} → ${level + 1}</td>
             <th>熟练加值</th><td>+${profBonus(level)} → +${profBonus(level + 1)}</td></tr>
         <tr><th>生命骰</th><td>${level}d${die} → ${level + 1}d${die}</td>
@@ -207,7 +207,7 @@ function renderSuccess(result, body) {
   main.innerHTML = `
     <section class="settings-section">
       <h2>${escapeHtml(result.char_name)} 升到 Lv.${level}</h2>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>HP 上限</th><td>${result.hp - result.hp_gain} → ${result.hp}</td>
             <th>本次增长</th><td>+${result.hp_gain}（${body.hp_mode === "roll" ? "掷骰" : "取均值"}）</td></tr>
         <tr><th>熟练加值</th><td>+${result.prof_bonus}</td>

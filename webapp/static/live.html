@@ -15,8 +15,10 @@
       padding: 1.4rem 1rem 3rem;
     }
     .live-title {
-      font-size: 1.3rem;
-      letter-spacing: 0.12em;
+      font-size: clamp(1.4rem, 4vw, 1.75rem);
+      letter-spacing: 0.08em;
+      padding-bottom: 0.75rem;
+      border-bottom: 3px double var(--ink);
       color: var(--ink);
       margin: 0 0 0.8rem;
     }
@@ -47,6 +49,7 @@
       text-align: center;
       padding: 1rem;
     }
+    :root[data-theme="dark"] .live-status-text { color: var(--ink); }
     .live-overlay.hidden { display: none; }
     .live-status-text {
       font-size: 1.05rem;
@@ -67,6 +70,8 @@
     .live-play-btn.hidden { display: none; }
     .live-foot {
       margin: 0.8rem 0 0;
+      overflow-wrap: anywhere;
+      line-height: 1.9;
       font-size: 0.8rem;
       color: var(--ink-soft);
     }
@@ -85,11 +90,18 @@
     }
     .live-viewers-title {
       margin: 0 0 0.5rem;
-      font-size: 0.95rem;
-      letter-spacing: 0.1em;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--rule);
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
       color: var(--ink);
     }
     .live-viewers-count {
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+      padding: 0.1rem 0.5rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
       color: var(--accent-ink);
       font-weight: 700;
     }
@@ -102,6 +114,7 @@
       gap: 0.35rem 1rem;
     }
     .live-viewer-list li {
+      overflow-wrap: anywhere;
       font-size: 0.85rem;
       color: var(--ink-soft);
     }
@@ -112,7 +125,8 @@
       font-size: 0.7rem;
       color: var(--accent-ink);
       border: 1px solid var(--accent);
-      border-radius: 999px;
+      white-space: nowrap;
+      border-radius: 3px;
       padding: 0 0.4rem;
       margin-left: 0.25rem;
     }

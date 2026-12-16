@@ -1,8 +1,21 @@
 /* 工具箱主页：链接卡片网格，token 全部来自 /shared/base.css :root */
 
+.tools-head {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools-head h1 { margin-right: auto; }
+
+@media (max-width: 420px) {
+  .tools-head h1 { flex-basis: 100%; }
+  .tools-sort { flex: 1; }
+}
+
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 0.8rem;
 }
 
@@ -12,16 +25,18 @@
 
 .tools-card-wrap {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tools-card {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.8rem;
+  gap: 0.6rem;
+  padding: 1rem;
   background: var(--paper-card);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--ink);
   text-decoration: none;
   height: 100%;
@@ -34,9 +49,20 @@
 }
 
 .tools-grid.is-list .tools-card {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px 12px;
   align-items: center;
-  gap: 0.6rem;
+  padding: 12px;
+}
+
+.tools-grid.is-list .tools-card > :not(.tools-icon) {
+  grid-column: 2;
+}
+
+/* 列表首行右侧为创建者操作，不能覆盖链接文字。 */
+.tools-grid.is-list .tools-card:has(~ .tools-edit) .tools-name {
+  padding-right: 4rem;
 }
 
 .tools-icon {
@@ -57,20 +83,22 @@
 }
 
 .tools-name {
-  font-weight: 600;
+  font: 700 18px/1.45 var(--serif, serif);
+  color: var(--accent-ink);
 }
 
 .tools-desc {
   font-size: 0.85rem;
   color: var(--ink-soft);
-}
-
-.tools-grid.is-list .tools-desc {
-  margin-left: 0.4rem;
+  line-height: 1.65;
 }
 
 .tools-meta {
   display: flex;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
   align-items: center;
   gap: 0.3rem;
   font-size: 0.78rem;
@@ -86,7 +114,8 @@
 }
 
 .tools-grid.is-list .tools-meta {
-  margin-left: auto;
+  border-top: none;
+  padding-top: 0;
 }
 
 .tools-del,
@@ -132,28 +161,31 @@
   border-color: var(--accent);
 }
 
+.tools-dialog-actions button,
 .tools-btn {
-  background: var(--accent);
-  color: var(--paper);
-  border: none;
+  background: var(--paper-card);
+  color: var(--accent-ink);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   padding: 0.4rem 0.9rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  margin-left: 0.6rem;
-  transition: filter var(--motion-fast) var(--ease);
+  transition: border-color var(--motion-fast) var(--ease);
 }
 
+.tools-dialog-actions button:hover,
 .tools-btn:hover {
-  filter: brightness(1.08);
+  border-color: var(--accent-ink);
 }
 
 .tools-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   line-height: 0;
 }
 
@@ -174,13 +206,13 @@
 }
 
 .tools-sort {
+  min-height: 36px;
   background: var(--paper-card);
   border: 1px solid var(--rule);
   color: var(--ink);
   border-radius: var(--radius-sm);
   padding: 0.35rem 0.5rem;
   font-family: inherit;
-  margin-left: 0.6rem;
 }
 
 .tools-tags-row {
@@ -191,9 +223,11 @@
 
 .tools-tag {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  padding: 0.1rem 0.45rem;
+  padding: 4px 8px;
   font-size: 0.75rem;
   color: var(--accent-ink);
   background: var(--paper-card);
@@ -213,6 +247,7 @@
 }
 
 .tools-tag-filter {
+  overflow-wrap: anywhere;
   color: var(--ink-soft);
   font-size: 0.85rem;
   margin: 0 0 0.6rem;
@@ -222,7 +257,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin: 0 0 0.8rem;
+  margin: 0 0 1rem;
 }
 
 .tools-tag-count {
@@ -263,11 +298,29 @@
   padding: 0.35rem 0.5rem;
   font-family: inherit;
   width: 100%;
-  max-width: 22rem;
-  margin: 0.6rem 0 1rem;
+  min-height: 38px;
+  margin: 0.75rem 0;
 }
 
 /* 添加链接对话框 */
+.tools-dialog {
+  width: min(420px, 92vw);
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid var(--rule);
+  background: var(--paper-card);
+  color: var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow-wrap: anywhere;
+}
+
+.tools-dialog h2 {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 3px double var(--line);
+  font-size: 21px;
+}
+
 .tools-dialog label {
   display: block;
   margin-bottom: 0.6rem;
@@ -300,19 +353,9 @@
   margin-top: 0.8rem;
 }
 
-.tools-dialog-actions button,
+.tools-head #addBtn,
 .tools-dialog-actions button.primary {
   background: var(--accent);
-  color: var(--paper);
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.9rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: filter var(--motion-fast) var(--ease);
-}
-
-.tools-dialog-actions button.primary:hover {
-  filter: brightness(1.08);
+  border-color: var(--accent);
+  color: var(--paper-card);
 }

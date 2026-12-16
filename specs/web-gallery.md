@@ -64,22 +64,23 @@ Web 端按功能域拆分为 **12 个模块（`gallery`/`guestbook`/`profile`/`t
 | `core/web/static/` | 共享静态（auth.js / nav.js / theme.js / base.css / profile.css / motion.css / motion.js / lightbox.js / icons.js / richtext.js / richtext.css），各子应用以 `/shared` 挂载同一目录，**MUST NOT** 复制 |
 
 - Constraint: 全部子应用样式必须经由 `core/web/static/base.css` 的 `:root` token（报纸风数值，全站唯一来源），禁止在子应用样式文件引入新的硬编码颜色。
+- Constraint: D 版 27 页共享纸面与卡纸、松柏绿、细分隔，标题用 `--serif`，正文与操作用 `--sans`；保留键盘焦点与所有入口。320/390/768/1440px 禁止整页横溢，长表/热图局部滚动。装饰不得拦截点击，媒体、二维码、活动 9 号皮肤、离屏导出按各自用途保留。浏览器样本见 `test/browser/paper.py`。
 - Constraint: 全站配色主题：`base.css` 内 `:root[data-theme="dark"]`（夜间，暖暗色）与 `:root[data-theme="mono"]`（上班摸鱼，低饱和灰白 + `img { filter: grayscale(0.85) }` 低饱和灰化图片（保留少量饱和度，避免全黑白观感突兀））覆盖 token；`theme.js` 由每个页面 `<head>` 在 `/shared/base.css` 之前以同步 `<script>` 引用，首帧前依 localStorage 键 `botero_theme`（取值 `""`/`mono`/`dark`，非法回退默认）设置 `<html data-theme>` 防闪白；设置页经 `window.BoteroTheme.get()/set(v)` 读写；`set(v)` 在支持 `document.startViewTransition` 且非 reduced-motion 时以圆形扩散（motion.css `theme-reveal`，`<html class="theme-vt">` + `--vt-x`/`--vt-y`/`--vt-r`，圆心取最后一次 `pointerdown` 位置、缺省视口中心）过渡，否则同步瞬切。主题为浏览器本地偏好，**MUST NOT** 写入服务端个人设置。
 - Constraint: 派生淡染色（悬浮底、遮罩、红 tint、热力图色阶）MUST 经 `--tint`/`--tint-strong`/`--red-tint`/`--red-tint-strong`/`--heat-*` token 或模块内 `color-mix()` 套 `:root` token 表达（主题切换自动跟随）；模块 CSS **MUST NOT** 引入新的硬编码颜色或独立色阶。
 - Constraint: 第三方前端库 vendored 在 `webapp/static/vendor/`（当前仅 `html-to-image.min.js`，MIT，供活动详情页生成分享长图：离屏克隆「作品」区块 720px 宽、内联样式钉死浅色报纸色值不随主题、`pixelRatio: 1` 规避 iOS canvas 面积上限）；新增前端依赖优先考虑能否用已有库/原生 API 替代。
 
 ## Constraint: 全站动效层（motion.css / motion.js）
 
-- **MUST:** 动效统一经由 `core/web/static/motion.css`（样式层：View Transitions 页面过渡与 `.site-nav` 跨页命名元素、主题切换圆形扩散、`[data-reveal]` 滚动揭示三分档、`dialog` 声明式开关过渡、`.motion-pop`、`.motion-loading` 加载脉动、按压反馈）与 `core/web/static/motion.js`（`window.Motion`：`reveal`/`loading`/`animateNumber` + 图片加载淡入 + MutationObserver 批量交错接管），**MUST NOT** 在页面内自行硬编码动画 keyframes
+- **MUST:** 动效统一经由 `core/web/static/motion.css`（样式层：View Transitions 页面过渡与 `.site-nav` 跨页命名元素、主题切换圆形扩散、`[data-reveal]` 滚动揭示三分档、`dialog` 声明式开关过渡、`.motion-pop`、`.motion-loading` 加载脉动、按压反馈）与 `core/web/static/motion.js`（`window.Motion`：`reveal`/`loading`/`animateNumber`/`zoom` + 图片加载淡入 + MutationObserver 批量交错接管），**MUST NOT** 在页面内自行硬编码动画 keyframes
 - **MUST:** 每个页面 HTML `<head>` 在页面自身 CSS 之前引用 `/shared/motion.css`；`</body>` 前、页面自身脚本之前引用 `/shared/motion.js`
-- **MUST:** 滚动揭示给元素加 `data-reveal` 属性，取值语义分档：`card`（位移+微缩放）、`row`（短位移）、`section`（纯淡入），缺省保持 12px 位移；可选 `data-reveal-delay` 毫秒；JS 渲染的新内容批次自动交错（40ms/级、上限 300ms），观察器以视口下方 25% 为预揭示区（`rootMargin: 0 0 25% 0`），卡片提前进场、滚动到时须已完整可见，无需手动注册
+- **MUST:** 滚动揭示给元素加 `data-reveal` 属性，取值语义分档：`card`（位移+微缩放）、`row`（短位移）、`section`（纯淡入），缺省保持 12px 位移；可选 `data-reveal-delay` 毫秒；每批按首次出现去重，首项从 0 开始（`--reveal-step` 24ms/级、`--reveal-cap` 上限 72ms，显式延迟优先），观察器以视口下方 25% 为预揭示区（`rootMargin: 0 0 25% 0`），卡片提前进场、滚动到时须已完整可见，无需手动注册
 - **MUST:** 动画只作用于 transform/opacity，单次 ≤ 450ms，曲线一律使用 `--ease`/`--spring` token；动效 token（`--motion-*`/`--reveal-dist`）唯一来源 base.css `:root`，模块样式禁止硬编码过渡时长或曲线
 - **MUST:** `prefers-reduced-motion: reduce` 下全部动效禁用：motion.js 不注入 `js-motion`、不暴露 `window.Motion`（页面代码用 `window.Motion` 判空做渐进增强）；motion.css 媒体查询兜底关闭全部新增动画（dialog 过渡、灯箱过渡、加载脉动、主题扩散）；JS 失败/不支持时内容 MUST 保持可见
 - **MUST:** `<dialog>` 开关过渡为声明式（`@starting-style` + `transition-behavior: allow-discrete` + opacity/transform，backdrop 同步淡入淡出，≤`--motion-base`），不支持该特性的浏览器退化为瞬时开关；模块样式 MAY NOT 给 `<dialog>` 设置 `opacity`/`transform` 定位
 - View Transitions API（MPA 整页过渡）为渐进增强：Chrome/Edge/Safari 生效，Firefox 自动降级普通跳转，**MUST NOT** 为它加 polyfill
-- 图片加载淡入：motion.js 捕获阶段监听 `load`，对未缓存（非 `complete`）且不在 `.lightbox` 内的图片用 WAAPI 播一次 opacity 淡入（时长/曲线运行时读 `--motion-fast`/`--ease` token，无 fill 无残留状态）；缓存命中不播
+- 图片加载淡入：motion.js 捕获阶段监听 `load`，对接管时未完成（非 `complete`）且不在 `.lightbox` 内的图片成功后用 WAAPI 播一次 opacity 淡入（时长/曲线运行时读 `--motion-fast`/`--ease` token，无 fill 无残留状态）；缓存命中不播
 - 按压反馈用独立属性 `scale: 0.96`（不与页面自有 `transform` 冲突），仅在 `hover: hover` 且非 reduced-motion 下生效；按钮状控件选择器清单在 motion.css 集中维护
-- 灯箱关闭等灯箱自身 `transitionend` 后再移除（过滤子元素冒泡事件，400ms 兜底）；reduced-motion 下立即移除
+- 图库和共享灯箱对可见缩略图按中心等比展开/收回；无来源、无 WAAPI、加载失败时保留原开关。关闭等遮罩自身 `transitionend`（过滤子元素事件，400ms 兜底）；无过渡或 reduced-motion 时立即关闭。重开不受旧回调影响。
 - 加载脉动：`Motion.loading(el, on)` 切换 `.motion-loading`（sentinel 加载中呼吸，加载完成/到底停止）
 - 跨页过渡：root 交叉淡入淡出用 `--motion-base`；`html:not(.theme-vt) .site-nav { view-transition-name: site-nav }` 使顶栏跨页保持静止（主题扩散期间停用命名，整页含顶栏一起被 `clip-path` 覆盖）
 - View Transitions API（MPA 整页过渡、主题切换圆形扩散、顶栏命名元素）为渐进增强：Chrome/Edge/Safari 生效，Firefox／不支持时自动降级普通跳转或瞬时切换，**MUST NOT** 为它加 polyfill

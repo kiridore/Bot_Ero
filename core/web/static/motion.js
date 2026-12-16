@@ -1,72 +1,106 @@
-/* ============================================================
-   全站动效助手（零依赖）
-   - 注入 <html>.js-motion 后 CSS 揭示层才生效（JS 失败内容可见）
-   - 暴露 window.Motion：
-       reveal(root?)          扫描并观察 [data-reveal]
-       loading(el, on)        加载态脉动开关（.motion-loading）
-       animateNumber(el,to,o) 数字滚动（easeOutCubic，duration/decimals 可配）
-   - 图片加载淡入：捕获 load 事件，对未缓存图片用 WAAPI 播一次 opacity 淡入
-   - prefers-reduced-motion 下整体禁用
-   ============================================================ */
+/* 全站动效助手：揭示、图片淡入与灯箱缩放都是渐进增强，不阻塞内容或交互。 */
 (function () {
   "use strict";
 
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) return;
+  var preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (preference.matches) return;
 
-  document.documentElement.classList.add("js-motion");
-
-  // 时长/曲线运行时读 :root token（唯一来源 base.css，不写死字面量）
   var rootStyle = window.getComputedStyle(document.documentElement);
-  var FADE_DURATION = parseFloat(rootStyle.getPropertyValue("--motion-fast")) || 150;
-  var FADE_EASING = rootStyle.getPropertyValue("--ease").trim() || "ease-out";
+  var fast = parseFloat(rootStyle.getPropertyValue("--motion-fast"));
+  var base = parseFloat(rootStyle.getPropertyValue("--motion-base"));
+  var slow = parseFloat(rootStyle.getPropertyValue("--motion-slow"));
+  var ease = rootStyle.getPropertyValue("--ease").trim();
+  var step = parseFloat(rootStyle.getPropertyValue("--reveal-step"));
+  var cap = parseFloat(rootStyle.getPropertyValue("--reveal-cap"));
 
-  // 视口下方 25% 为预揭示区：卡片还在折叠线下就开始进场动画，
-  // 滚动到时已完整可见，避免"滚到空白板面等卡片出现"
-  var observer = "IntersectionObserver" in window
-    ? new IntersectionObserver(onIntersect, {
-        rootMargin: "0px 0px 25% 0px",
-        threshold: 0
-      })
-    : null;
+  var observed = new WeakSet();
+  var pendingImages = new WeakSet();
+  var observer;
+  var selector = "[data-reveal], img";
 
-  function onIntersect(entries) {
-    for (var i = 0; i < entries.length; i++) {
-      if (entries[i].isIntersecting) revealNow(entries[i].target);
-    }
+  function register(el, index) {
+    if (el.tagName === "IMG" && !el.complete && el.animate && !el.closest(".lightbox")) pendingImages.add(el);
+    if (!el.hasAttribute("data-reveal") || observed.has(el) || el.classList.contains("revealed")) return index;
+    observed.add(el);
+    var delay = el.getAttribute("data-reveal-delay");
+    el.style.setProperty("--reveal-delay", (delay || Math.min(index * step, cap)) + "ms");
+    observer.observe(el);
+    return index + 1;
   }
 
-  function revealNow(el) {
-    el.classList.add("revealed");
-    if (observer) observer.unobserve(el);
-  }
-
-  function applyDelay(el) {
-    var d = el.getAttribute("data-reveal-delay");
-    if (d) el.style.setProperty("--reveal-delay", d + "ms");
+  function scan(root, index) {
+    var children = root.querySelectorAll(selector);
+    for (var i = 0; i < children.length; i++) index = register(children[i], index);
+    return index;
   }
 
   function reveal(root) {
-    var els = (root || document).querySelectorAll("[data-reveal]:not(.revealed)");
-    if (!observer) {
-      for (var i = 0; i < els.length; i++) revealNow(els[i]);
-      return;
-    }
-    for (var j = 0; j < els.length; j++) {
-      applyDelay(els[j]);
-      observer.observe(els[j]);
-    }
+    if (observer) scan(root || document, 0);
+  }
+
+  // 必须能接管后续插入的卡片才隐藏待揭示内容，否则保留静态页面。
+  if (window.IntersectionObserver && window.MutationObserver) {
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("revealed");
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px 25% 0px", threshold: 0 });
+
+    // 新增父容器和它的子项可能同批送达。只扫描最外层的新子树。
+    var mutations = new MutationObserver(function (records) {
+      var roots = new Set();
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1 && node.isConnected) roots.add(node);
+        });
+      });
+      var index = 0;
+      roots.forEach(function (node) {
+        for (var parent = node.parentElement; parent; parent = parent.parentElement) {
+          if (roots.has(parent)) return;
+        }
+        index = scan(node, register(node, index));
+      });
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+    reveal();
+    document.documentElement.classList.add("js-motion");
+  }
+
+  // load 回调时 complete 已经为真；是否命中缓存要在接管节点时判断。
+  document.addEventListener("error", function (e) { pendingImages.delete(e.target); }, true);
+  document.addEventListener("load", function (e) {
+    var img = e.target;
+    if (!pendingImages.delete(img) || preference.matches || img.closest(".lightbox") || !img.animate) return;
+    img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast, easing: ease });
+  }, true);
+
+  // 使用最终图片的比例。不同裁剪只对齐中心，不改变图片尺寸或请求地址。
+  function zoom(img, source, closing) {
+    if (preference.matches || !source || !source.isConnected || !img.animate || !img.naturalWidth) return;
+    var from = source.getBoundingClientRect();
+    var to = img.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width || !to.height ||
+        from.bottom <= 0 || from.right <= 0 || from.top >= window.innerHeight || from.left >= window.innerWidth) return;
+    var x = from.left - to.left + (from.width - to.width) / 2;
+    var y = from.top - to.top + (from.height - to.height) / 2;
+    var scale = Math.min(from.width / to.width, from.height / to.height);
+    var small = { transform: "translate(" + x + "px," + y + "px) scale(" + scale + ")" };
+    var full = { transform: "none" };
+    return img.animate(closing ? [full, small] : [small, full], { duration: base, easing: ease });
   }
 
   function loading(el, on) {
     if (!el) return;
-    el.classList.toggle("motion-loading", !!on);
+    el.classList.toggle("motion-loading", !!on && !preference.matches);
   }
 
   function animateNumber(el, to, opts) {
     if (!el) return;
     var opt = opts || {};
-    var duration = opt.duration || 600;
+    var duration = opt.duration || slow;
     var decimals = opt.decimals || 0;
     var from = opt.from !== undefined
       ? opt.from
@@ -75,7 +109,7 @@
     var start = null;
     function frame(now) {
       if (start === null) start = now;
-      var p = Math.min(1, (now - start) / duration);
+      var p = preference.matches ? 1 : Math.min(1, (now - start) / duration);
       var eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
       var v = from + (to - from) * eased;
       el.textContent = v.toFixed(decimals);
@@ -89,70 +123,11 @@
     requestAnimationFrame(frame);
   }
 
-  // —— 图片加载淡入：load 不冒泡但捕获可拿到；缓存命中（complete）直接跳过避免闪，
-  //    灯箱内图片跳过（保留 is-loading 的 .25 占位语义）；WAAPI 无 fill，结束无残留状态 ——
-  var faded = typeof WeakSet === "function" ? new WeakSet() : null;
-
-  function fadeInImage(img) {
-    if (!img || typeof img.animate !== "function") return;
-    if (faded && faded.has(img)) return;
-    if (img.closest && img.closest(".lightbox")) return;
-    if (img.complete) return; // 已加载完（缓存命中/首帧前已解码）：不闪
-    if (faded) faded.add(img);
-    img.animate(
-      [{ opacity: 0 }, { opacity: 1 }],
-      { duration: FADE_DURATION, easing: FADE_EASING }
-    );
-  }
-
-  document.addEventListener(
-    "load",
-    function (e) {
-      var t = e.target;
-      if (t && t.tagName === "IMG") fadeInImage(t);
-    },
-    true
-  );
-
-  // 动态插入的内容自动接管：同一批新增的 [data-reveal] 元素自动交错揭示
-  if ("MutationObserver" in window) {
-    var pending = false;
-    var newEls = [];
-    var mo = new MutationObserver(function (mutations) {
-      for (var i = 0; i < mutations.length; i++) {
-        var nodes = mutations[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var node = nodes[j];
-          if (node.nodeType !== 1) continue;
-          if (node.hasAttribute("data-reveal") && !node.classList.contains("revealed")) {
-            newEls.push(node);
-          }
-          var inner = node.querySelectorAll("[data-reveal]:not(.revealed)");
-          for (var k = 0; k < inner.length; k++) newEls.push(inner[k]);
-        }
-      }
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () {
-        pending = false;
-        var batch = newEls;
-        newEls = [];
-        for (var i = 0; i < batch.length; i++) {
-          batch[i].style.setProperty("--reveal-delay", Math.min(i * 40, 300) + "ms");
-          if (observer) observer.observe(batch[i]);
-          else revealNow(batch[i]);
-        }
-      });
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
-  }
-
-  reveal(document);
-
   window.Motion = {
     reveal: reveal,
     loading: loading,
     animateNumber: animateNumber,
-    reduced: reduced
+    zoom: zoom,
+    reduced: false
   };
 })();

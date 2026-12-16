@@ -9,31 +9,7 @@
   <link rel="stylesheet" href="/shared/motion.css" />
   <link rel="stylesheet" href="/shared/richtext.css" />
   <link rel="stylesheet" href="/shared/profile.css" />
-  <style>
-    .form-card { background: var(--paper-card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; max-width: 640px; margin: 0 auto 16px; }
-    .form-row { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
-    .form-row > label { font-size: 14px; color: var(--ink); }
-    .form-row input[type=text], .form-row input[type=number], .form-row input[type=datetime-local], .form-row textarea {
-      padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; font-size: 14px;
-      background: transparent; color: inherit; font-family: inherit;
-    }
-    .btn-primary { padding: 9px 18px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; cursor: pointer; }
-    .btn-danger { padding: 9px 18px; border: none; border-radius: 8px; background: var(--red); color: #fff; font-size: 14px; cursor: pointer; }
-    .btn-ghost { padding: 9px 18px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: inherit; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-    .announce-box { white-space: pre-wrap; background: var(--paper-card); border: 1px dashed var(--rule); border-radius: 8px; padding: 12px; font-size: 14px; margin: 12px 0; }
-    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
-    .msg.err { color: var(--red); }
-    .msg.ok { color: var(--gold); }
-    .muted { color: var(--ink-soft); font-size: 13px; }
-    .member-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .member-chip { background: var(--paper-card); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--ink-soft); }
-    .status-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
-    .badge-open { background: var(--accent-soft); color: var(--accent-ink); }
-    .badge-running { background: var(--paper); color: var(--accent-ink); }
-    .badge-done { background: var(--rule); color: var(--ink-soft); }
-    .badge-cancelled { background: var(--paper); color: var(--red); }
-  </style>
+  <link rel="stylesheet" href="/static/activities.css" />
 </head>
 <body>
   <header class="toolbar profile-toolbar">
@@ -74,12 +50,12 @@
       </div>
       <p class="msg" id="msg"></p>
 
-      <h3 style="font-size:15px">报名成员（<span id="memberCount">0</span> 人）</h3>
+      <h3>报名成员（<span id="memberCount">0</span> 人）</h3>
       <div class="member-list" id="memberList"></div>
       <p class="muted">报名在 QQ 群内回复「/活动 加入」。</p>
 
       <div id="announceBlock" hidden>
-        <h3 style="font-size:15px">群公告文案</h3>
+        <h3>群公告文案</h3>
         <div class="announce-box" id="announceBox"></div>
         <button class="btn-ghost" id="copyBtn">复制</button>
       </div>

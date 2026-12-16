@@ -1,9 +1,8 @@
 .weekly-masthead {
-  max-width: 1100px;
+  width: min(1060px, 100% - 2rem);
   margin: 24px auto 0;
-  padding: 18px 20px;
-  border-top: 3px double var(--ink, #222);
-  border-bottom: 1px solid var(--ink, #222);
+  padding: 18px 0;
+  border-block: 3px double var(--ink);
   text-align: center;
 }
 .weekly-masthead-kicker,
@@ -11,21 +10,33 @@
   margin: 0;
   font-size: 12px;
   letter-spacing: 0.25em;
-  color: var(--ink-soft, #555);
+  color: var(--accent-ink);
+}
+.weekly-masthead-sub {
+  color: var(--ink-soft);
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
 }
 .weekly-masthead-title {
   margin: 8px 0;
-  font-family: var(--serif, "Noto Serif SC", "Songti SC", serif);
-  font-size: 48px;
+  font-family: var(--serif, serif);
+  font-size: clamp(36px, 6vw, 54px);
+  letter-spacing: .16em;
+  text-indent: .16em;
   font-weight: 700;
 }
 .weekly-layout {
-  max-width: 1100px;
+  width: min(1060px, 100% - 2rem);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: 24px;
-  padding: 20px;
+  padding: 24px 0 48px;
+  overflow-wrap: anywhere;
+}
+.weekly-main {
+  margin: 0;
+  padding: 0;
 }
 .weekly-sidebar {
   position: sticky;
@@ -41,70 +52,85 @@
   font-weight: 700;
   font-size: 18px;
   margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  letter-spacing: .1em;
   color: inherit;
   text-decoration: none;
 }
 .weekly-nav-muted {
   font-size: 12px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   margin-bottom: 6px;
 }
 .weekly-select {
   width: 100%;
-  padding: 6px;
+  color: var(--ink);
+}
+.weekly-select,
+.weekly-pager-btn {
+  padding: 8px;
   font: inherit;
-  border: 1px solid var(--ink, #222);
-  background: transparent;
+  font-size: 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper-card);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 .weekly-pager {
   display: flex;
-  flex-direction: column;
   gap: 8px;
   margin-top: 8px;
 }
 .weekly-pager-btn {
-  padding: 6px 8px;
-  font: inherit;
-  background: transparent;
-  border: 1px solid var(--ink, #222);
-  cursor: pointer;
+  flex: 1;
+  color: var(--accent-ink);
+}
+.weekly-pager-btn:enabled:hover {
+  background: var(--accent-soft);
 }
 .weekly-pager-btn:disabled {
   opacity: 0.4;
   cursor: default;
 }
+.weekly-auth {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
 .weekly-paper {
-  background: var(--paper, #faf6ec);
-  border: 1px solid var(--ink, #222);
-  padding: 24px;
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  background: var(--paper-card);
+  border: 1px solid var(--rule);
+  padding: clamp(14px, 3vw, 32px);
+  box-shadow: var(--shadow-sm);
+  line-height: 1.75;
 }
 .weekly-paper-header {
-  border-bottom: 3px double var(--ink, #222);
-  margin-bottom: 20px;
+  border-bottom: 3px double var(--line);
   padding-bottom: 14px;
   text-align: center;
 }
 .weekly-paper-kicker {
   font-size: 13px;
   letter-spacing: 0.3em;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   margin: 0;
 }
 .weekly-paper-title {
-  font-family: var(--serif, "Songti SC", serif);
-  font-size: 36px;
+  font-family: var(--serif, serif);
+  font-size: clamp(24px, 4vw, 32px);
   margin: 6px 0;
 }
 .weekly-paper-subtitle {
   font-size: 14px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   margin: 0 0 12px;
 }
 .weekly-big-numbers {
   display: flex;
   justify-content: center;
-  gap: 40px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  gap: 8px clamp(18px, 4vw, 40px);
   margin-top: 8px;
 }
 .weekly-big-num {
@@ -113,18 +139,22 @@
 }
 .weekly-big-num-value {
   font-family: var(--serif, serif);
-  font-size: 40px;
+  font-size: clamp(22px, 5vw, 38px);
+  line-height: 1.35;
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .weekly-big-num-label {
   font-size: 12px;
   letter-spacing: 0.2em;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
 }
 .weekly-section {
+  padding-top: 20px;
+}
+.weekly-section + .weekly-section {
   margin-top: 24px;
-  border-top: 1px solid var(--ink, #222);
-  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .weekly-section-head {
   margin-bottom: 10px;
@@ -133,16 +163,17 @@
   margin: 0;
   font-size: 12px;
   letter-spacing: 0.25em;
-  color: var(--ink-soft, #555);
+  color: var(--accent-ink);
 }
 .weekly-section-title {
   margin: 4px 0 0;
   font-family: var(--serif, serif);
-  font-size: 24px;
+  font-size: clamp(20px, 3vw, 24px);
 }
 .weekly-headline-body {
-  font-size: 15px;
-  line-height: 1.7;
+  font-family: var(--serif, serif);
+  font-size: 17px;
+  line-height: 1.9;
 }
 .weekly-headline-stats {
   display: flex;
@@ -150,9 +181,9 @@
   flex-wrap: wrap;
 }
 .weekly-headline-stat {
-  border: 1px solid var(--ink, #222);
+  border: 1px solid var(--rule);
   padding: 8px 14px;
-  min-width: 100px;
+  flex: 1 1 100px;
   text-align: center;
 }
 .weekly-headline-stat-value {
@@ -163,11 +194,11 @@
 }
 .weekly-headline-stat-label {
   font-size: 12px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
 }
 .weekly-two-col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 .weekly-col-title {
@@ -186,7 +217,7 @@
   gap: 8px;
 }
 .weekly-kpi {
-  border: 1px solid var(--ink, #222);
+  border: 1px solid var(--rule);
   padding: 6px 8px;
   text-align: center;
 }
@@ -197,16 +228,17 @@
 }
 .weekly-kpi-label {
   font-size: 12px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
 }
 .weekly-image-wall {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .weekly-image-card {
   margin: 0;
-  border: 1px solid var(--ink, #222);
+  min-width: 0;
+  border: 1px solid var(--rule);
   padding: 4px;
   text-align: center;
 }
@@ -224,7 +256,8 @@
 .weekly-quote {
   margin: 8px 0;
   padding: 8px 12px;
-  border-left: 4px solid var(--ink, #222);
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
 }
 .weekly-quote p {
   margin: 0;
@@ -234,7 +267,7 @@
 }
 .weekly-quote-footer {
   font-size: 12px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   margin-top: 4px;
 }
 .weekly-list {
@@ -251,7 +284,7 @@
 .weekly-word {
   font-family: var(--serif, serif);
   font-weight: 700;
-  color: var(--ink, #222);
+  color: var(--ink);
 }
 .weekly-word.tier-1 { font-size: 14px; }
 .weekly-word.tier-2 { font-size: 18px; }
@@ -260,11 +293,11 @@
 .weekly-word.top { color: var(--gold); }
 .weekly-word-count {
   font-size: 10px;
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   margin-left: 2px;
 }
 .weekly-word-sep {
-  color: var(--ink-soft, #555);
+  color: var(--ink-soft);
   opacity: 0.5;
 }
 .weekly-chart {
@@ -272,26 +305,29 @@
 }
 .weekly-svg {
   width: 100%;
+  min-width: 520px;
   height: auto;
 }
 .weekly-bar {
-  fill: var(--ink, #222);
+  fill: var(--accent);
 }
 .weekly-bar.peak {
   fill: var(--gold);
 }
 .weekly-bar-num,
 .weekly-bar-label {
-  fill: var(--ink, #222);
-  font-size: 12px;
+  fill: var(--ink);
+  font-size: 15px;
   text-anchor: middle;
 }
 .weekly-colophon {
   margin-top: 16px;
   text-align: center;
   font-size: 12px;
-  letter-spacing: 0.3em;
-  color: var(--ink-soft, #555);
+  padding-top: 14px;
+  border-top: 3px double var(--line);
+  letter-spacing: .06em;
+  color: var(--ink-soft);
 }
 .weekly-empty {
   text-align: center;
@@ -299,18 +335,16 @@
 }
 @media (max-width: 768px) {
   .weekly-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .weekly-sidebar {
     position: static;
+    max-height: none;
   }
   .weekly-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .weekly-image-wall {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .weekly-big-numbers {
-    gap: 20px;
   }
 }

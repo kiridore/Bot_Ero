@@ -89,6 +89,10 @@ dialog[open]::backdrop {
   }
 }
 
+@starting-style {
+  .lightbox:not(.hidden) { opacity: 0; }
+}
+
 /* —— 滚动进场揭示 ——
    animation 实现（而非 transition）：不与页面自有的 hover transition 冲突，
    交错延迟经 --reveal-delay 变量注入，动画结束后无残留影响 */
@@ -97,7 +101,7 @@ dialog[open]::backdrop {
 }
 
 [data-reveal].revealed {
-  animation: reveal-in var(--motion-base) var(--ease) both;
+  animation: reveal-in var(--motion-base) var(--ease) backwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
@@ -114,7 +118,7 @@ dialog[open]::backdrop {
 
 /* —— 揭示语义分档：card 位移+微缩放、row 短位移、section 纯淡入；缺省保持 12px 位移 —— */
 [data-reveal="card"] {
-  --reveal-dist: 8px;
+  --reveal-dist: 6px;
 }
 
 [data-reveal="row"] {
@@ -132,7 +136,7 @@ dialog[open]::backdrop {
 @keyframes reveal-pop {
   from {
     opacity: 0;
-    transform: translateY(var(--reveal-dist, 8px)) scale(0.985);
+    transform: translateY(var(--reveal-dist, 6px)) scale(0.992);
   }
   to {
     opacity: 1;
@@ -197,16 +201,11 @@ dialog[open]::backdrop {
     opacity: 1;
   }
 
-  [data-reveal].revealed,
-  .motion-pop,
-  .motion-loading {
-    animation: none;
-  }
-
-  dialog,
-  dialog::backdrop,
-  .lightbox {
-    transition: none;
+  /* 页面样式通常在共享层之后加载，连同伪元素一起停用。 */
+  *, *::before, *::after, dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 
   html.theme-vt::view-transition-new(root) {

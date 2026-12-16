@@ -48,26 +48,47 @@
   window.openLoginDialog = openLoginDialog;
 
   /* —— 侧边栏：/api/nav 功能导航（唯一入口维护点）—— */
+  // 仅装饰已知名称；入口和排列始终来自 /api/nav。
+  const navIcons = new Map([
+    ["打卡图库", "M3 4h18v16H3zM3 17l6-7 5 6 3-3 4 4M16 8h.1"],
+    ["议事厅", "M3 4h18v13H9l-6 4zM7 9h10M7 13h6"],
+    ["狼人杀", "M4 4l5 4h6l5-4-1 11-7 6-7-6zM8 12l2 1m6-1-2 1"],
+    ["MC 服务器", "M12 2l9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10"],
+    ["留言簿", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14"],
+    ["直播间", "M3 7h18v13H3zM8 3l4 4 4-4m-6 8 5 3-5 2Z"],
+    ["日程", "M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 15h1m5 0h1"],
+    ["跑团", "M12 2l10 7-4 11H6L2 9zM2 9l10 7 10-7M6 20l6-18 6 18M12 16v6"],
+    ["活动", "M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4ZM15 6v2m0 3v2m0 3v2"],
+    ["个人中心", "M16 8a4 4 0 11-8 0 4 4 0 118 0M4 21a8 7 0 0116 0"],
+    ["工具箱", "M3 8h18v12H3zM8 8V4h8v4M3 13h18m-9-1v3"],
+    ["赞赏支持", "M4 7h13v6a6 6 0 01-6 6h-1a6 6 0 01-6-6zM17 9h2a3 3 0 010 6h-2M3 21h16M8 2v2m5-2v2"],
+  ]);
+
+  function navName(name) {
+    const path = navIcons.get(name);
+    const icon = path ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>` : "";
+    return icon + '<span class="tl-nav-name">' + esc(name) + "</span>";
+  }
+
   async function loadNav() {
     try {
       const res = await fetch("/api/nav");
       if (!res.ok) return;
       const entries = await res.json();
       const nav = document.getElementById("tlNav");
-      nav.innerHTML = '<div class="tl-nav-muted">功能</div>';
+      nav.innerHTML = "";
       entries.forEach(function (entry) {
         if (entry.url) {
           const a = document.createElement("a");
           a.href = entry.url;
           a.className = "tl-nav-link";
-          a.innerHTML =
-            '<span class="tl-nav-name">' + esc(entry.name) + "</span>" +
+          a.innerHTML = navName(entry.name) +
             (entry.desc ? '<span class="tl-nav-desc">' + esc(entry.desc) + "</span>" : "");
           nav.appendChild(a);
         } else if (entry.links) {
           const group = document.createElement("div");
           group.className = "tl-nav-group";
-          group.innerHTML = '<span class="tl-nav-name">' + esc(entry.name) + "</span>";
+          group.innerHTML = navName(entry.name);
           entry.links.forEach(function (link) {
             const a = document.createElement("a");
             a.className = "tl-nav-sublink";
@@ -133,7 +154,7 @@
       const badge = document.createElement("span");
       badge.className = "tl-self-only";
       badge.textContent = "仅自己可见";
-      item.appendChild(badge); // 绝对定位于卡片右上角，见 .tl-self-only
+      item.appendChild(badge);
     }
     item.appendChild(head);
 

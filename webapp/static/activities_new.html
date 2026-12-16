@@ -9,26 +9,7 @@
   <link rel="stylesheet" href="/shared/motion.css" />
   <link rel="stylesheet" href="/shared/richtext.css" />
   <link rel="stylesheet" href="/shared/profile.css" />
-  <style>
-    .form-card { background: var(--paper-card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; max-width: 640px; margin: 0 auto; }
-    .form-row { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
-    .form-row > label { font-size: 14px; color: var(--ink); }
-    .form-row input[type=text], .form-row input[type=number], .form-row input[type=datetime-local], .form-row textarea {
-      padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; font-size: 14px;
-      background: transparent; color: inherit; font-family: inherit;
-    }
-    .radio-row { display: flex; gap: 18px; }
-    .radio-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-    .radio-row input { accent-color: var(--accent); }
-    .btn-primary { padding: 9px 18px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; cursor: pointer; }
-    .btn-primary:disabled { opacity: .6; cursor: default; }
-    .btn-ghost { padding: 9px 18px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: inherit; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
-    .announce-box { white-space: pre-wrap; background: var(--paper-card); border: 1px dashed var(--rule); border-radius: 8px; padding: 12px; font-size: 14px; margin: 12px 0; }
-    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
-    .msg.err { color: var(--red); }
-    .msg.ok { color: var(--gold); }
-    .muted { color: var(--ink-soft); font-size: 13px; }
-  </style>
+  <link rel="stylesheet" href="/static/activities.css" />
 </head>
 <body>
   <header class="toolbar profile-toolbar">
@@ -77,7 +58,7 @@
       <div class="announce-box" id="announceBox"></div>
       <button class="btn-primary" id="copyBtn">复制公告</button>
       <p class="msg" id="copyMsg"></p>
-      <p style="margin-top: 16px">
+      <p class="btn-row">
         <a class="btn-ghost" id="manageLink" href="#">前往管理页</a>
         <a class="btn-ghost" href="/activities">返回活动列表</a>
       </p>

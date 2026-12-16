@@ -9,6 +9,8 @@
     if (!overlay) return;
     var el = overlay;
     overlay = null;
+    if (el.zoom) el.zoom.cancel();
+    if (window.Motion) window.Motion.zoom(el.image, el.source, true);
     var finish = function () {
       if (el.parentNode) el.parentNode.removeChild(el);
     };
@@ -18,6 +20,10 @@
       return;
     }
     el.classList.add("closing");
+    if (el.getAnimations && !el.getAnimations().length) {
+      finish();
+      return;
+    }
     var timer = setTimeout(finish, 400); // 兜底：元素不可见/过渡被打断时不致残留
     el.addEventListener("transitionend", function (e) {
       if (e.target !== el) return; // 子元素（img）的 transitionend 不截断关闭
@@ -26,14 +32,16 @@
     });
   }
 
-  function open(url, caption) {
+  function open(url, caption, source) {
     if (!url) return;
     if (overlay) close();
 
-    overlay = document.createElement("div");
-    overlay.className = "lightbox is-loading hidden";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
+    var el = document.createElement("div");
+    overlay = el;
+    el.className = "lightbox is-loading";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.source = source;
 
     var btn = document.createElement("button");
     btn.type = "button";
@@ -44,11 +52,14 @@
     var figure = document.createElement("figure");
     var img = document.createElement("img");
     img.alt = caption || "";
+    el.image = img;
     img.addEventListener("load", function () {
-      overlay && overlay.classList.remove("is-loading");
+      if (overlay !== el) return;
+      el.classList.remove("is-loading");
+      if (window.Motion) el.zoom = window.Motion.zoom(img, source, false);
     });
     img.addEventListener("error", function () {
-      overlay && overlay.classList.remove("is-loading");
+      el.classList.remove("is-loading");
     });
     figure.appendChild(img);
     if (caption) {
@@ -57,15 +68,12 @@
       figure.appendChild(cap);
     }
 
-    overlay.append(btn, figure);
-    overlay.addEventListener("click", function (e) {
-      if (e.target === overlay || e.target === btn) close();
+    el.append(btn, figure);
+    el.addEventListener("click", function (e) {
+      if (el === overlay && (e.target === el || e.target === btn)) close();
     });
-    document.body.appendChild(overlay);
+    document.body.appendChild(el);
     img.src = url;
-    requestAnimationFrame(function () {
-      overlay && overlay.classList.remove("hidden");
-    });
   }
 
   document.addEventListener("keydown", function (e) {
@@ -82,7 +90,7 @@
     if (!url || url.startsWith("#")) return;
     e.preventDefault();
     var img = el.tagName === "A" ? el.querySelector("img") : el;
-    open(url, img ? img.getAttribute("alt") : "");
+    open(url, img ? img.getAttribute("alt") : "", img);
   });
 
   window.GalleryLightbox = { open: open, close: close };

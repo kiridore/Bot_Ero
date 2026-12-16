@@ -11,19 +11,51 @@
 </head>
 <body>
   <header class="masthead">
+    <svg class="masthead-etch" viewBox="0 0 240 105" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <g id="ridge" fill="none" stroke="currentColor" stroke-width=".8">
+        <path opacity="0.280" d="M0 32Q26 3 74 45T155 69T240 104"/>
+        <path opacity="0.315" d="M0 36Q26 8 74 48T155 71T240 104"/>
+        <path opacity="0.350" d="M0 40Q26 13 74 51T155 73T240 104"/>
+        <path opacity="0.385" d="M0 44Q26 18 74 54T155 75T240 104"/>
+        <path opacity="0.420" d="M0 48Q26 23 74 57T155 77T240 104"/>
+        <path opacity="0.455" d="M0 52Q26 28 74 60T155 79T240 104"/>
+        <path opacity="0.490" d="M0 56Q26 33 74 63T155 81T240 104"/>
+        <path opacity="0.525" d="M0 60Q26 38 74 66T155 83T240 104"/>
+        <path opacity="0.560" d="M0 64Q26 43 74 69T155 85T240 104"/>
+        <path opacity="0.595" d="M0 68Q26 48 74 72T155 87T240 104"/>
+        <path opacity="0.630" d="M0 72Q26 53 74 75T155 89T240 104"/>
+        <path opacity="0.665" d="M0 76Q26 58 74 78T155 91T240 104"/>
+        <path opacity="0.700" d="M0 80Q26 63 74 81T155 93T240 104"/>
+        <path opacity="0.735" d="M0 84Q26 68 74 84T155 95T240 104"/>
+        <path opacity=".6" d="M0 84Q35 40 93 76T210 105
+          M0 86Q35 45 93 79T210 105
+          M0 88Q35 50 93 82T210 105
+          M0 90Q35 55 93 85T210 105
+          M0 92Q35 60 93 88T210 105
+          M0 94Q35 65 93 91T210 105
+          M0 96Q35 70 93 94T210 105
+          M0 98Q35 75 93 97T210 105
+          M0 100Q35 80 93 100T210 105"/>
+        <path d="M124 33q7-2 11 3 4-8 12-8m14-11q5 0 8 4 2-5 9-6"/>
+      </g>
+    </svg>
+    <svg class="masthead-etch right" viewBox="0 0 240 105" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <use href="#ridge"/>
+      <circle cx="103" cy="29" r="13" fill="var(--gold)" opacity=".68"/>
+    </svg>
     <p class="masthead-issue">小埃中继站 · 社区时间线</p>
-    <h1 class="masthead-title">小埃中继站</h1>
-    <p class="masthead-sub">向群里大小消息说早安</p>
-    <p class="masthead-date" id="mastheadDate"></p>
+    <h1 class="masthead-title" data-reveal="row">小埃中继站</h1>
+    <p class="masthead-sub">向群里大小消息说早安<span class="masthead-date" id="mastheadDate"></span></p>
   </header>
 
   <div class="tl-layout">
     <aside class="tl-sidebar">
-      <a class="tl-brand" href="/">小埃中继站</a>
-      <nav class="tl-nav" id="tlNav" aria-label="功能导航">
-        <div class="tl-nav-muted">功能</div>
-      </nav>
+      <div class="tl-sidehead">
+        <a class="tl-brand" href="/">小埃中继站</a>
+        <span class="tl-nav-muted">功能</span>
+      </div>
       <div class="tl-auth auth-area" id="authArea"></div>
+      <nav class="tl-nav" id="tlNav" aria-label="功能导航"></nav>
     </aside>
 
     <main class="tl-main">

@@ -71,7 +71,7 @@ function renderStatusBox() {
   // 数字滚动（渐进增强：无 Motion 时保持静态文本）
   if (window.Motion) {
     box.querySelectorAll("[data-count]").forEach(function (el) {
-      Motion.animateNumber(el, Number(el.dataset.count), { duration: 500, from: 0 });
+      Motion.animateNumber(el, Number(el.dataset.count), { from: 0 });
     });
   }
   return box;

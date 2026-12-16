@@ -5,7 +5,8 @@ const yearFilter = document.getElementById("yearFilter");
 const applyBtn = document.getElementById("applyBtn");
 const stats = document.getElementById("stats");
 const lightbox = document.getElementById("lightbox");
-const lightboxImg = document.getElementById("lightboxImg");
+let lightboxImg = document.getElementById("lightboxImg");
+let preview = null;
 const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
 
@@ -118,51 +119,65 @@ function appendCard(item) {
   }
   const meta = document.createElement("div");
   meta.className = "meta";
-  meta.innerHTML = `<strong>${escapeHtml(userLabel(item))}</strong><br>${formatTime(item.checkin_date)}`;
+  meta.innerHTML = `<strong>${escapeHtml(userLabel(item))}</strong><span>${formatTime(item.checkin_date)}</span>`;
   card.appendChild(meta);
-  if (hasImage) card.addEventListener("click", () => openLightbox(item, dayKey));
+  if (hasImage) card.addEventListener("click", () => openLightbox(item, dayKey, card.firstElementChild));
   dayMasonry.appendChild(card);
 }
 
-function openLightbox(item, dayKey) {
+function openLightbox(item, dayKey, source) {
+  // 复用遮罩，快速重开时隔离上一张图的请求、动画和关闭回调。
+  if (preview) {
+    preview.finish();
+    const img = document.createElement("img");
+    img.id = "lightboxImg";
+    lightboxImg.replaceWith(img);
+    lightboxImg = img;
+  }
+  const current = preview = { source, animation: null };
   const dayLabel = dayKey ? formatDayHeader(dayKey) : settlementDayKey(item.checkin_date);
   lightboxCaption.textContent = `${userLabel(item)} · ${dayLabel} ${formatTime(item.checkin_date)}`;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    lightbox.classList.remove("hidden");
-  } else {
-    lightbox.classList.add("closing");
-    lightbox.classList.remove("hidden");
-    void lightbox.offsetWidth; // 强制重排，让淡入过渡生效
-    lightbox.classList.remove("closing");
-  }
+  lightbox.classList.remove("hidden", "closing");
   lightbox.classList.add("is-loading");
   lightboxImg.alt = userLabel(item);
-  lightboxImg.onload = () => lightbox.classList.remove("is-loading");
+  lightboxImg.onload = () => {
+    if (preview !== current || current.closing) return;
+    lightbox.classList.remove("is-loading");
+    if (window.Motion) current.animation = Motion.zoom(lightboxImg, source, false);
+  };
   lightboxImg.onerror = () => {
+    if (preview !== current || current.closing) return;
     lightbox.classList.remove("is-loading");
     lightboxCaption.textContent += "（原图加载失败）";
+  };
+  current.finish = () => {
+    if (preview !== current) return;
+    preview = null;
+    clearTimeout(current.timer);
+    lightbox.removeEventListener("transitionend", current.onEnd);
+    lightbox.classList.add("hidden");
+    lightboxImg.onload = lightboxImg.onerror = null;
+    lightboxImg.removeAttribute("src");
+  };
+  current.onEnd = (e) => {
+    if (e.target === lightbox) current.finish();
   };
   lightboxImg.src = item.image_url;
 }
 
 function closeLightbox() {
-  if (lightbox.classList.contains("hidden") || lightbox.classList.contains("closing")) return;
+  if (!preview || preview.closing) return;
+  preview.closing = true;
+  if (preview.animation) preview.animation.cancel();
+  if (window.Motion) Motion.zoom(lightboxImg, preview.source, true);
   lightbox.classList.add("closing");
-  const finalize = () => {
-    if (!lightbox.classList.contains("closing")) return; // 关闭动画中途被重新打开
-    lightbox.classList.add("hidden");
-    lightboxImg.src = "";
-  };
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    finalize();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !lightbox.getAnimations || !lightbox.getAnimations().length) {
+    preview.finish();
     return;
   }
-  const onEnd = (e) => {
-    if (e.target !== lightbox) return; // 子元素（图片）的过渡事件不提前收尾
-    lightbox.removeEventListener("transitionend", onEnd);
-    finalize();
-  };
-  lightbox.addEventListener("transitionend", onEnd);
+  lightbox.addEventListener("transitionend", preview.onEnd);
+  preview.timer = setTimeout(preview.finish, 400); // 系统切换减少动效时过渡可能被取消
 }
 
 async function loadPage(reset = false) {

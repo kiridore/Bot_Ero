@@ -9,6 +9,12 @@ function makeEl(tag) {
     children: [], attributes: {}, style: {}, dataset: {},
     _classes: new Set(), _html: "", _listeners: {},
     setAttribute(k, v) { this.attributes[k] = v; },
+    removeAttribute(k) { delete this[k]; },
+    replaceWith(next) { els[this.id] = next; },
+    getAnimations: () => [{}],
+    removeEventListener(type, fn) {
+      el._listeners[type] = (el._listeners[type] || []).filter(f => f !== fn);
+    },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     appendChild(c) { this.children.push(c); return c; },
     querySelector(sel) {
@@ -142,6 +148,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   (showCard._listeners.click || []).forEach((fn) => fn());
   check("点 show 卡打开灯箱", !els.lightbox.classList.contains("hidden"));
   check("灯箱指向原图", els.lightboxImg.src === "/media/123456/a.png");
+
+  const staleError = els.lightboxImg.onerror;
+  els.lightboxClose._listeners.click[0]();
+  const staleEnd = els.lightbox._listeners.transitionend[0];
+  blurCard._listeners.click[0]();
+  staleError();
+  staleEnd({ target: els.lightbox });
+  check("重开时旧失败与旧关闭都不影响当前图", !els.lightbox.classList.contains("hidden") &&
+    els.lightbox.classList.contains("is-loading") && !els.lightboxCaption.textContent.includes("失败"));
+  check("重开模糊图仍只用模糊 URL", els.lightboxImg.src === "/thumb/123456/b.png?blur=1");
+  els.lightboxImg.onerror();
+  check("本次失败仍有原错误提示", els.lightboxCaption.textContent.includes("原图加载失败"));
 
   // IntersectionObserver 兜底加载不应重复追加
   check("只请求一次列表", fetched.filter((u) => u.startsWith("/api/checkins")).length === 1,

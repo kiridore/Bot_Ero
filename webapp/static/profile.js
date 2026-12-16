@@ -121,7 +121,14 @@ function renderHeatmap(cells) {
   wrap.appendChild(grid);
   const legend = document.createElement("div");
   legend.className = "heatmap-legend";
-  legend.textContent = "少 ← 打卡热度 → 多 · 深色为补卡日 · 点击格子查看当日图片";
+  legend.innerHTML = `
+    <span>少 ← 打卡热度 → 多</span>
+    <span class="heatmap-scale" aria-hidden="true">
+      <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i>
+    </span>
+    <span>· <i class="level--1" aria-hidden="true"></i>深色为补卡日</span>
+    <span>· 点击格子查看当日图片</span>
+  `;
   wrap.appendChild(legend);
   return wrap;
 }
@@ -267,7 +274,6 @@ function renderProfile(data) {
     <p class="meta-line">积分 ${data.points} · 称号 ${data.titles_unlocked}/${data.titles_total}</p>
   `;
   header.append(avatar, info);
-  profileMain.appendChild(header);
 
   const stats = document.createElement("div");
   stats.className = "profile-stats";
@@ -278,7 +284,8 @@ function renderProfile(data) {
     <span>当前连续周 <strong>${s.current_weekly}</strong></span>
     <span>最长连续周 <strong>${s.longest_weekly}</strong></span>
   `;
-  profileMain.appendChild(stats);
+  header.appendChild(stats);
+  profileMain.appendChild(header);
 
   const heatTitle = document.createElement("h3");
   heatTitle.className = "section-title";

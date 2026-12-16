@@ -95,6 +95,11 @@ lb.close();
 lb.open("/img/d.png", "");
 const o4 = body.children[body.children.length - 1];
 check("重开后新旧灯箱并存（旧待淡出）", o3 !== o4 && body.children.includes(o3) && body.children.includes(o4));
+o3.children[1].children[0].emit("load");
+o3.children[1].children[0].emit("error");
+check("旧图迟到的成功和失败都不能清掉新图加载态", o4.classList.contains("is-loading"));
+o4.children[1].children[0].emit("load");
+check("新图自己加载完成才解除占位", !o4.classList.contains("is-loading"));
 o3.emit("transitionend", { target: o3 });
 check("旧灯箱移除后新灯箱仍在", !body.children.includes(o3) && body.children.includes(o4));
 

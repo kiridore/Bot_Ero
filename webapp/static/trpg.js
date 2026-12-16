@@ -184,16 +184,22 @@ function renderList() {
 
   for (const c of chars) {
     const row = document.createElement("article");
-    row.className = "settings-title-row";
-    row.dataset.reveal = "row";
     const isCur = c.id === currentId;
+    const isCoc = c.rules === "coc7th";
+    row.className = `trpg-folder${isCur ? " is-current" : ""}`;
+    row.dataset.reveal = "card";
     row.innerHTML = `
+      <svg class="trpg-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="${isCoc
+          ? "M2 12q10-14 20 0-10 14-20 0M16 12a4 4 0 11-8 0 4 4 0 118 0M12 2v3m0 14v3M5 4l2 3m12-3-2 3M5 20l2-3m12 3-2-3"
+          : "M12 2l10 7-4 11H6L2 9zM2 9l10 7 10-7M6 20l6-18 6 18M12 16v6"}" />
+      </svg>
       <div class="row-main">
-        <strong>[#${c.id}] ${escapeHtml(c.char_name)}${isCur ? " ◀ 当前" : ""}</strong>
-        <span class="rarity">${(c.rules || "dnd5e") === "coc7th"
+        <h3><small>[#${c.id}]</small> ${escapeHtml(c.char_name)}${isCur ? ' <span class="trpg-badge is-current">◀ 当前</span>' : ""}</h3>
+        <span class="rarity">${isCoc
           ? `COC 7th · ${escapeHtml(c.occupation || "无职业")} · ${c.age || "?"}岁`
           : `DND 5E · Lv.${c.level} ${escapeHtml(c.race)} ${escapeHtml(c.class_name)}`}</span>
-        <p class="desc">${(c.rules || "dnd5e") === "coc7th"
+        <p class="desc">${isCoc
           ? `HP ${c.hp} · MP ${c.mp} · SAN ${c.san} · MOV ${c.mov}`
           : `HP ${c.hp} / AC ${c.ac}`}</p>
       </div>
@@ -284,7 +290,7 @@ function renderEditor() {
   form.innerHTML = `
     <section class="settings-section">
       <div class="section-head"><h2>基本信息</h2></div>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>角色名</th><td><input type="text" data-f="char_name" maxlength="30"></td>
             <th>种族</th><td><select data-f="race"></select></td></tr>
         <tr><th>职业</th><td><select data-f="class_name"></select></td>
@@ -329,7 +335,7 @@ function renderEditor() {
 
     <section class="settings-section">
       <div class="section-head"><h2>战斗 <span class="muted">（未填 HP/AC 时按规则自动计算）</span></h2></div>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>HP</th><td><input type="number" data-f="hp" min="0"></td>
             <th>AC</th><td><input type="number" data-f="ac" min="0"></td>
             <th>先攻</th><td id="initiativeCell"></td></tr>
@@ -349,7 +355,7 @@ function renderEditor() {
 
     <section class="settings-section">
       <div class="section-head"><h2>资源 <span class="muted">（装备/攻击/特性，每行一条）</span></h2></div>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>装备与钱币</th><td colspan="3"><textarea data-f="equipment" rows="3" placeholder="每行一条，如：长剑、皮甲、50gp"></textarea></td></tr>
         <tr><th>其他熟练项和语言</th><td colspan="3"><textarea data-f="other_proficiencies" rows="2" placeholder="每行一条，如：通用语、精灵语、铁匠工具"></textarea></td></tr>
         <tr><th>攻击与法术</th><td colspan="3"><textarea data-f="attacks" rows="3" placeholder="格式：名称|攻击加值|伤害&#10;如：长剑|+5|1d8 挥砍"></textarea></td></tr>
@@ -359,7 +365,7 @@ function renderEditor() {
 
     <section class="settings-section">
       <div class="section-head"><h2>背景 <span class="muted">（角色四要素）</span></h2></div>
-      <table class="trpg-table">
+      <table class="trpg-table trpg-fields">
         <tr><th>个人特点</th><td colspan="3"><textarea data-f="personality_traits" rows="2"></textarea></td></tr>
         <tr><th>理想</th><td colspan="3"><textarea data-f="ideals" rows="2"></textarea></td></tr>
         <tr><th>牵绊</th><td colspan="3"><textarea data-f="bonds" rows="2"></textarea></td></tr>

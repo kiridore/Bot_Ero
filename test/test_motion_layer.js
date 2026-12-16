@@ -80,19 +80,30 @@ check("motion.js 保留 animateNumber", motionJs.includes("animateNumber: animat
   const idx = motionCss.lastIndexOf("@media (prefers-reduced-motion: reduce)");
   const block = idx >= 0 ? motionCss.slice(idx) : "";
   check("reduced-motion 块存在", idx >= 0);
-  for (const token of ["dialog", "backdrop", ".lightbox", ".motion-loading", "[data-reveal].revealed", "theme-vt"]) {
+  check("全站停用动画和过渡（包括后载页面规则）", /\*,\s*\*::before,\s*\*::after,\s*dialog::backdrop\s*\{[^}]*animation:\s*none !important;[^}]*transition:\s*none !important;/.test(block));
+  for (const token of ["dialog::backdrop", "theme-vt", "navigation: none"]) {
     check(`reduced-motion 覆盖 ${token}`, block.includes(token));
   }
 }
 
 // —— AC06 指定样式文件无硬编码过渡时长 ——
 {
-  const files = [
-    "core/web/static/base.css", "core/web/static/profile.css",
-    "webapp/static/timeline.css", "webapp/static/trpg.css", "webapp/static/guestbook.css",
-    "webapp/static/schedule.css", "webapp/static/forum.css", "webapp/static/tools.css",
-    "webapp/static/login.css",
-  ];
+  const files = ["core/web/static", "webapp/static"].flatMap(dir =>
+    fs.readdirSync(dir).filter(f => /\.(css|html)$/.test(f)).map(f => dir + "/" + f)
+  );
+  const pages = files.filter(f => f.endsWith(".html"));
+  check("覆盖全部 HTML 入口", pages.length >= 27);
+  for (const f of pages) {
+    const html = fs.readFileSync(f, "utf8").replace(/(\.(?:css|js))\?[^"]*"/g, '$1"');
+    const theme = html.indexOf('<script src="/shared/theme.js"></script>');
+    const base = html.indexOf('href="/shared/base.css"');
+    check(f + " 同步主题先于 base，动效层已接入", theme >= 0 && theme < base &&
+      html.includes('href="/shared/motion.css"') && html.includes('src="/shared/motion.js"'));
+    for (const [, dir, name] of html.matchAll(/href="\/(shared|static)\/([^"?]+\.css)/g)) {
+      const local = (dir === "shared" ? "core/web/static/" : "webapp/static/") + name;
+      if (!fs.existsSync(local)) check(f + " 引用了不存在的 " + local, false);
+    }
+  }
   const hits = [];
   for (const f of files) {
     const css = stripComments(fs.readFileSync(f, "utf8"));
@@ -109,7 +120,7 @@ check("motion.js 保留 animateNumber", motionJs.includes("animateNumber: animat
 // —— AC07 图片加载淡入 ——
 check("motion.js 捕获 load 监听", /addEventListener\(\s*"load"/.test(motionJs) && /,\s*true\s*\n?\s*\)/.test(motionJs));
 check("motion.js 跳过灯箱图片", motionJs.includes('closest(".lightbox")'));
-check("motion.js 跳过缓存图片", motionJs.includes("img.complete"));
+check("motion.js 接管时识别未完成图片", motionJs.includes("!el.complete") && motionJs.includes("pendingImages.add(el)"));
 check("motion.js 淡入用 WAAPI", /img\.animate\(/.test(motionJs));
 check("motion.js 时长/曲线读 token", motionJs.includes('getPropertyValue("--motion-fast")') && motionJs.includes('getPropertyValue("--ease")'));
 check("motion.js 不写死时长字面量", !/duration:\s*\d+/.test(motionJs));

@@ -19,25 +19,23 @@
 }
 .cal-nav-btn:hover { border-color: var(--accent); }
 
-.cal-week-row {
+.cal-week-row,
+.cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.75vw, 6px);
+}
+
+.cal-week-row {
   margin-bottom: 6px;
   text-align: center;
   font-size: 0.78rem;
   color: var(--ink-soft);
 }
 
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-}
-
 .cal-cell {
-  min-height: 5.4rem;
-  padding: 0.3rem;
+  min-height: clamp(3rem, 8vw, 5rem);
+  padding: clamp(2px, 0.6vw, 5px);
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--paper-card);
@@ -49,9 +47,9 @@
 .cal-cell.dim { opacity: 0.35; }
 .cal-cell.past { opacity: 0.45; pointer-events: none; }
 .cal-cell.today { border-color: var(--accent); border-width: 2px; }
-.cal-cell.today .cal-cell-num { color: var(--accent); font-weight: 700; }
+.cal-cell.today .cal-cell-num { color: var(--accent-ink); font-weight: 700; }
 .cal-cell.selected {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--accent-soft);
   border-color: var(--accent);
 }
 .cal-cell-num { font-size: 0.8rem; color: var(--ink-soft); }
@@ -87,7 +85,20 @@
 }
 .cal-filter { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; }
 
+@media (max-width: 570px) {
+  #calendarSection { padding-inline: 0.5rem; }
+  .cal-toolbar { gap: 0.35rem; }
+  .cal-nav-btn { min-width: 2.125rem; padding-inline: 0.5rem; }
+  .cal-filters { gap: 0.35rem 0.5rem; }
+  .cal-filter { gap: 0.15rem; font-size: 0.75rem; }
+  .cal-cell { border-radius: 5px; }
+  .cal-chip { padding-inline: 1px; border-left-width: 2px; }
+}
+
 /* —— 闹钟表单（自 alarms.css 迁移，类名不变）—— */
+#alarmFormTitle { scroll-margin-top: 7rem; }
+.alarm-actions.hidden,
+#alarmAbortBtn.hidden { display: none; }
 .alarm-form h2,
 .alarm-list + h2 { margin-top: 0; }
 .alarm-field { display: flex; flex-direction: column; gap: 0.35rem; }
@@ -99,12 +110,13 @@
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: 0.65rem 0.85rem;
 }
+.alarm-fields-grid .alarm-field-block { grid-column: 1 / -1; margin-top: 0; }
 .alarm-field-hint { margin: 0.65rem 0 0; }
 .alarm-type-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .alarm-type-btn,
 .weekday-btn {
   padding: 0.38rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--rule);
   background: var(--paper-card);
   color: var(--ink);
@@ -122,8 +134,8 @@
   color: var(--accent-ink);
   font-weight: 600;
 }
-.weekday-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.weekday-btn { min-width: 2.2rem; text-align: center; padding-inline: 0.55rem; }
+.weekday-group { display: grid; grid-template-columns: repeat(7, minmax(0, 2.5rem)); gap: 0.25rem; }
+.weekday-btn { text-align: center; padding-inline: 0; }
 .alarm-input {
   width: 100%;
   box-sizing: border-box;
@@ -143,10 +155,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 10px;
-  border: 1px solid var(--rule);
-  background: var(--paper-card);
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule);
   cursor: pointer;
 }
 .alarm-item-main { flex: 1; min-width: 0; }
@@ -154,6 +164,7 @@
 .alarm-content { margin: 0.35rem 0 0; font-size: 0.92rem; word-break: break-word; }
 
 /* —— 详情/当日悬浮窗 —— */
+.day-dialog { overflow-wrap: anywhere; }
 .alarm-dlg-body { padding: 0.9rem 1rem 0.4rem; }
 #alarmDialog .alarm-actions { padding: 0.4rem 1rem 0.9rem; margin-top: 0; }
 #dayDlgList { padding-bottom: 0.5rem; }

@@ -13,10 +13,10 @@
 <body>
   <div class="tl-layout">
     <aside class="tl-sidebar">
-      <a class="tl-brand" href="/">小埃中继站</a>
-      <nav class="tl-nav" id="tlNav">
-        <div class="tl-nav-muted">功能</div>
-      </nav>
+      <div class="tl-sidehead">
+        <a class="tl-brand" href="/">小埃中继站</a>
+        <span class="tl-nav-muted">功能</span>
+      </div>
       <div class="tl-auth auth-area" id="authArea"></div>
     </aside>
 
@@ -26,16 +26,14 @@
         <a class="forum-link" href="/forum">返回列表</a>
       </header>
       <div id="msg"></div>
-      <form id="tagForm" style="margin-bottom:1.5rem">
-        <label>新 tag 名</label>
+      <form id="tagForm">
+        <label for="tagName">新 tag 名</label>
         <input type="text" id="tagName" maxlength="30" required />
-        <button type="submit" class="forum-btn" style="margin-top:0.5rem">创建</button>
+        <button type="submit" class="forum-btn">创建</button>
       </form>
       <h3>现有 tag（按使用数排序）</h3>
       <div class="forum-list" id="tagList"></div>
     </main>
-
-    <aside class="tl-rail"></aside>
   </div>
 
   <script src="/shared/auth.js?v=3"></script>

@@ -37,17 +37,20 @@
     const res = await fetch("/api/forum/tags", { headers: GalleryAuth.headers() });
     if (!res.ok) return;
     const data = await res.json();
+    const current = getTag();
     tagNav.innerHTML = "";
     const all = document.createElement("a");
     all.href = "/forum";
     all.className = "forum-tag";
     all.textContent = "全部";
+    if (!current) all.setAttribute("aria-current", "page");
     tagNav.appendChild(all);
     (data.tags || []).forEach(function (t) {
       const a = document.createElement("a");
       a.href = "/forum?tag=" + encodeURIComponent(t.name);
       a.className = "forum-tag";
       a.textContent = `${t.name} (${t.post_count})`;
+      if (current === t.name) a.setAttribute("aria-current", "page");
       tagNav.appendChild(a);
     });
   }
