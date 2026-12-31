@@ -13,24 +13,28 @@ _PAGES = {"/login": "login.html", "/favicon.ico": "favicon.png", "/favicon.png":
 _API = {"/api/auth/login", "/api/auth/me", "/api/nav", "/openapi.json"}
 
 
+def validate_root(root: Path) -> None:
+    data = Path(config.PYTHON_DATA_PATH)
+    exposed = (STATIC_DIR, _SHARED, config.IMAGE_ROOT, config.THUMB_CACHE_DIR, config.FORUM_IMAGES_ROOT,
+               config.ACTIVITY_ROOT, config.DONATE_DIR, config.TRPG_CHARS_ROOT, config.USER_SETTINGS_ROOT,
+               data / "trpg_records", data / "avatar_cache")
+    checked_path(root)
+    if root.resolve(strict=True) != root.absolute():
+        raise ValueError
+    for directory in exposed:
+        public = directory.resolve()
+        if root.is_relative_to(public) or public.is_relative_to(root):
+            raise ValueError
+
+
 def validate_preview(host: str, port: int) -> None:
     if host != "127.0.0.1" or not 1 <= port <= 65535:
         raise ValueError("年度验收只允许 --host 127.0.0.1 和有效端口")
     root = config.YEARBOOK_ROOT
     if not root or not config.YEARBOOK_GROUP_ID:
         raise ValueError("年度验收需配置 yearbook.group_id 和 paths.yearbook")
-    data = Path(config.PYTHON_DATA_PATH)
-    exposed = (STATIC_DIR, _SHARED, config.IMAGE_ROOT, config.THUMB_CACHE_DIR, config.FORUM_IMAGES_ROOT,
-               config.ACTIVITY_ROOT, config.DONATE_DIR, config.TRPG_CHARS_ROOT, config.USER_SETTINGS_ROOT,
-               data / "trpg_records", data / "avatar_cache")
     try:
-        checked_path(root)
-        if root.resolve(strict=True) != root.absolute():
-            raise ValueError
-        for directory in exposed:
-            public = directory.resolve()
-            if root.is_relative_to(public) or public.is_relative_to(root):
-                raise ValueError
+        validate_root(root)
         Release(root, read_gate(root))
     except (HTTPException, OSError, ValueError, RuntimeError) as exc:
         raise ValueError("年度目录不独立、授权无效或尚未启用有效版本") from exc

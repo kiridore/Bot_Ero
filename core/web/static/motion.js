@@ -112,13 +112,11 @@
       var p = preference.matches ? 1 : Math.min(1, (now - start) / duration);
       var eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
       var v = from + (to - from) * eased;
-      el.textContent = v.toFixed(decimals);
-      if (p < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        el.textContent = to.toFixed(decimals);
-        el.dataset.value = String(to);
-      }
+      var text = (p === 1 ? to : v).toFixed(decimals);
+      if (opt.render) opt.render(text, p === 1);
+      else el.textContent = text;
+      if (p < 1) requestAnimationFrame(frame);
+      else el.dataset.value = String(to);
     }
     requestAnimationFrame(frame);
   }

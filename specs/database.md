@@ -2,7 +2,7 @@
 
 > 关联规范: [conventions.md](conventions.md) | [plugins.md](plugins.md) | [web-gallery.md](web-gallery.md)
 > 父文档: [CLAUDE.md](../CLAUDE.md)
-> 最后更新: 2026-08-13 (工具箱：tools_links 加 click_count 列；新增 tools_tags/tools_link_tags 表)
+> 最后更新: 2026-12-30（年度回顾：留言、封存和未完成挑战进度）
 
 ---
 
@@ -254,6 +254,35 @@ with _connect() as conn:
 | `entry_id` | INTEGER | PRIMARY KEY (with user_id), FK→guestbook_entries(id) | 留言 ID |
 | `user_id` | INTEGER | PRIMARY KEY (with entry_id) | 点赞用户 QQ 号 |
 | `created_at` | TEXT | NOT NULL | 点赞时间 |
+
+### 年度回顾
+
+`core/db/_base.py::init_schema` 幂等创建三表。普通 bot 只复用初始化，不读取年报内容；站点和站外维护均用 `from core.db.yearbook import transaction`，在 `with transaction() as conn:` 内用参数化 SQL。每次持有独立 `DbManager`，沿用 WAL、5 秒忙等待和外键，返回元组行。`BEGIN IMMEDIATE` 后检查当前版次、主体及操作前提，提交前再核验；正常退出提交，异常回滚，最后关闭。不得嵌套连接上下文或在域内提前提交。停供、回退版本不删表、不回滚整库。
+
+#### `yearbook_wall`
+
+| 列 | 类型/约束 | 说明 |
+|----|-----------|------|
+| `year` / `user_id` | INTEGER / TEXT NOT NULL，联合主键 | 每年每登录账号一条，与 `guestbook_entries` 无关 |
+| `entry` | TEXT NOT NULL UNIQUE | 全局唯一随机留言键 |
+| `version` | TEXT NOT NULL | 改删校验当前版本，拒绝旧版本覆盖 |
+| `signature` / `text` | TEXT NOT NULL | 署名和规范化后的 1–1,000 字纯文本 |
+| `image` / `image_sha256` | TEXT，可空，成对出现 | 一张净化图片的随机键和摘要，不存原图 |
+| `offline_consent` | INTEGER NOT NULL DEFAULT 0，限 0/1 | 作者对当前内容的独立离线许可 |
+| `created_at` / `updated_at` | INTEGER NOT NULL | 发表和修改时间；编辑不改变发表顺序 |
+
+#### `yearbook_seal`
+
+`year INTEGER PRIMARY KEY`、`sealed_at INTEGER NOT NULL`、`revision TEXT NOT NULL`。仅手动封存写入；同年有行即拒绝读者增改删。封存后站外撤下必须在同一事务更新封存修订（随机 32 位十六进制），使旧收藏失效。与成品版次、留言版本分开。
+
+#### `yearbook_progress`
+
+| 列 | 类型/约束 | 说明 |
+|----|-----------|------|
+| `year` / `user_id` | INTEGER / TEXT NOT NULL，联合主键 | 每年每登录账号至多一局未完成挑战 |
+| `revision` / `game` | TEXT NOT NULL | 成品版次和本局标识，旧版进度不得复用 |
+| `mode` / `question_keys` / `answers` | TEXT NOT NULL | 服务端私有配置、有序题键与已答选择 |
+| `step` | INTEGER NOT NULL，≥ 0 | 比对预期步后才可推进；放弃或末答在同一事务删除进度，不留成绩历史 |
 
 ### 工具箱
 
@@ -579,6 +608,7 @@ if column in ALLOWED_COLUMNS:
 | `user_*_message_*` | **INTEGER** |
 | `shop_user_buffs` | **INTEGER** |
 | `guestbook_*` | **INTEGER** |
+| `yearbook_wall` / `yearbook_progress` | **TEXT** |
 | `immortal_lottery_bets` | **INTEGER** |
 | `activities.created_by` | **TEXT** |
 | `activity_members.user_id` | **TEXT** |

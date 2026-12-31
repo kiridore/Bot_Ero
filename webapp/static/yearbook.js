@@ -11,6 +11,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let session, pageRequest, clipRequest, imageRequest, suspended = true, loggingOut = false;
   let position = {}, entries = [], clipButton, photoButton, jumpOrigin;
+  let reader;
 
   function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -117,6 +118,7 @@
 
   function active(signal) {
     if (signal.aborted) return false;
+    if (reader) return reader.active();
     if (!document.hidden && session === GalleryAuth.token()) return true;
     suspend();
     resume();
@@ -125,6 +127,7 @@
 
   function fail(error, signal) {
     if (!active(signal)) return;
+    if (reader) return reader.fail(error);
     clearPage();
     position = {};
     if (error.status === 401) {
@@ -250,9 +253,11 @@
     position.clip = position.selected = link.id;
     position.pendingReplay = saved;
     clipButton = source;
-    for (const node of $("clips").querySelectorAll(".clip")) node.setAttribute("aria-pressed", node === source);
+    if (!reader) {
+      for (const node of $("clips").querySelectorAll(".clip")) node.setAttribute("aria-pressed", node === source);
+    }
     $("clipTitle").textContent = link.label;
-    $("clipDate").textContent = `${position.day}　·　聊天回放`;
+    $("clipDate").textContent = reader ? "" : `${position.day}　·　聊天回放`;
     thread.textContent = "正在读取片段…";
     replay.showModal();
     clipRequest = new AbortController();
@@ -261,10 +266,12 @@
       const clip = await get(`${api}/replays/${link.id}`, signal);
       if (!clip || !active(signal)) return;
       if (clip.revision !== position.revision) {
+        if (reader) return reader.fail({status: 409});
         position = {};
         return loadPage(1);
       }
       if (clip.id !== link.id) throw new Error();
+      if (reader && clip.messages.length) $("clipDate").textContent = beijing(clip.messages[0].ms).slice(0, 10);
       renderReplay(clip, signal, saved);
       delete position.pendingReplay;
     } catch (error) { fail(error, signal); }
@@ -490,7 +497,8 @@
         const x = (picture.scrollLeft + picture.clientWidth / 2) / picture.scrollWidth;
         const y = (picture.scrollTop + picture.clientHeight / 2) / picture.scrollHeight;
         scale = value;
-        const fit = Math.min(picture.clientWidth / canvas.width, picture.clientHeight / canvas.height);
+        const limit = source?.dataset?.zoomBase === "natural" ? 1 : Infinity;
+        const fit = Math.min(limit, picture.clientWidth / canvas.width, picture.clientHeight / canvas.height);
         canvas.style.width = `${canvas.width * fit * scale}px`;
         picture.scrollLeft = x * picture.scrollWidth - picture.clientWidth / 2;
         picture.scrollTop = y * picture.scrollHeight - picture.clientHeight / 2;
@@ -506,10 +514,6 @@
     } catch (error) { onError(error); }
   }
 
-  $("prevPage").onclick = () => loadPage(position.page - 1);
-  $("nextPage").onclick = () => loadPage(position.page + 1);
-  $("retry").onclick = () => loadPage(1);
-  for (const key of ["messages", "speakers"]) $(key).onclick = () => showMetric(key);
   $("jumpBack").onclick = () => {
     $("jumpBack").hidden = true;
     restore(thread, jumpOrigin.anchor);
@@ -520,6 +524,24 @@
   $("closeViewer").onclick = closeViewer;
   replay.oncancel = event => { event.preventDefault(); closeReplay(); };
   viewer.oncancel = event => { event.preventDefault(); closeViewer(); };
+  // 正式页只接管外层会话；回放、动图和两级焦点恢复与本机验收页共用。
+  if ($("ybReader")) {
+    window.YearbookReplay = {
+      attach(host) {
+        reader = pageRequest = host;
+        position = {revision: host.revision};
+        host.signal.addEventListener("abort", closeReplay, {once: true});
+      },
+      replay: (id, source) => openReplay({id, label: "聊天回放"}, source),
+      zoom: (media, source, animated = false) => openViewer({media, animated}, source),
+      closeReplay, closeViewer
+    };
+    return;
+  }
+  $("prevPage").onclick = () => loadPage(position.page - 1);
+  $("nextPage").onclick = () => loadPage(position.page + 1);
+  $("retry").onclick = () => loadPage(1);
+  for (const key of ["messages", "speakers"]) $(key).onclick = () => showMetric(key);
   document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("visibilitychange", () => document.hidden ? suspend() : resume());
     window.addEventListener("pagehide", suspend);

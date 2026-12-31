@@ -4,5 +4,7 @@
 # /trpg(/char/...) /alarms /activities /live 各分区页面，/api /static /shared /thumb /media /archive 根路径资源
 
 littlero.tech {
+	@yearbookCharts path /api/yearbook/2026/chapters/A02 /api/yearbook/2026/chapters/A04
+	encode @yearbookCharts gzip
 	reverse_proxy 127.0.0.1:8765
 }

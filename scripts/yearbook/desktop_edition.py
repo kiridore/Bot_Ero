@@ -1,12 +1,45 @@
-"""制作机的候选导入与选材核对；不加载站点、配置或 Tk。"""
+"""制作机窗口与命令行共用的年度操作；不加载站点、配置或 Tk。"""
 import hashlib
 import json
+from pathlib import Path
 
 from scripts.prepare_yearbook import checked, require
-from scripts.yearbook.release import digest, public_image
+from scripts.yearbook.release import digest, load, public_image
 
 
+ACTIONS = {'calculate': '年度核算', 'preview': '整本预览', 'generate': '生成正式包', 'export': '导出部署文件'}
 IMPORT_NOTICE = '仅导入候选，不自动选入。变化项及关联选择须重新核对；如涉及线上版本，请先在部署主机停供。'
+
+
+def run_action(workspace, action, *, sources=None, version=None, target=None):
+    from scripts.yearbook.edition import coordinate
+
+    if sources is not None:
+        sources = load(checked(sources))
+        require(isinstance(sources, dict), '补充依据须为 JSON 对象')
+    if action == 'export':
+        require(version and version.strip() and target, '需要正式版次和新目录')
+        target = checked(target)
+        require(not target.exists(), '导出目录已存在，请指定新目录')
+    return coordinate(workspace, action, sources=sources, version=version, target=target)
+
+
+def result_text(action, result):
+    lines = [result['summary'], '目录：' + result['path']]
+    if action == 'calculate':
+        lines.extend(['待审文件：' + result['candidates'], '尚未导入。核对差异后再导入，不自动选入。'])
+    elif action == 'preview':
+        lines.extend(['仅供本机验收。未启动服务，不更改站点或已启用版本。',
+                      '另用隔离配置（含独立测试库），yearbook.group_id 与批次一致，yearbook.online: false，',
+                      'paths.yearbook: ' + str(Path(result['path']) / 'reader'),
+                      '在项目根运行（Bash）：',
+                      'BOTERO_CONFIG="隔离配置文件路径" python -m webapp --yearbook-preview --host 127.0.0.1',
+                      '登录后打开 /yearbook/2026。核对完毕即关闭验收进程。'])
+    elif action == 'generate':
+        lines.extend(['正式版次：' + result['version'], '尚未导出或启用。正式版不在本机回放包列表中启用。'])
+    else:
+        lines.append('仅导出到本机新目录，未上传、未启用。请勿上传工作区、核算结果或本机控制记录。')
+    return '\n\n'.join(lines)
 
 
 def _signature(path):
@@ -15,7 +48,7 @@ def _signature(path):
 
 
 def candidate_diff(workspace, path):
-    from scripts.yearbook.production import compare
+    from scripts.yearbook.edition import compare
 
     signature = _signature(path)
     groups = compare(workspace, path)

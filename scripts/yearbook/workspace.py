@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.prepare_yearbook import checked, require
 from scripts.yearbook.catalog import Catalog, candidate, fingerprint, images
+from scripts.yearbook.edition_context import candidate_token
 from scripts.yearbook.release import Publisher, digest, load, safe_file
 from scripts.yearbook.review import CATEGORIES, PURPOSES, ReviewStore, personal_quote, quote_ids, selection_state
 
@@ -120,8 +121,13 @@ class Workspace:
         items = list(self.catalog.candidates(decisions["range"]))
         editorial = decisions["editorial"].values()
         anchors = self.catalog.evidence_rows(mid for c in editorial for mid in c["payload"].get("anchors", []))
+        retired = {"award:" + candidate_token("award", "A11:R27"): "此奖项已取消"}
         for c in editorial:
             p = c["payload"]
+            if c["category"] == "game" and isinstance(p.get("basis"), dict):
+                question = p["basis"].get("question")
+                if isinstance(question, dict) and question.get("variant") == "action":
+                    retired[c["id"]] = "行为后续已取消，请从新核算的候选中选题"
             if all(mid in anchors for mid in p.get("anchors", [])):
                 evidence = [anchors[mid] for mid in p.get("anchors", [])]
                 people = {r["sender"] for r in evidence}
@@ -150,6 +156,7 @@ class Workspace:
                 changes.append(("family", key, {}))
         self.store.sync(items, self.rule, resolutions=changes)
         self.index = index
+        self._retired = retired
         self.publisher.finish()
         self._refresh()
 
@@ -167,7 +174,7 @@ class Workspace:
         query = query.strip().casefold()
         result = []
         for key, row in self.index.items():
-            if row["category"] != category:
+            if row["category"] != category or key in self._retired:
                 continue
             state = self._state(key)
             if status and status != state:
@@ -349,6 +356,8 @@ class Workspace:
             item = self.index[key]
             require(item["category"] != "recovery", "隔离项只能单独核实，不能授予展示用途")
             if decision == "approved":
+                if key in self._retired:
+                    raise ValueError(self._retired[key])
                 require(not item["payload"].get("invalid"), item["payload"].get("invalid"))
                 if item["category"] == "image":
                     self.image_bytes(key)
@@ -476,7 +485,8 @@ class Workspace:
 
     def approved(self):
         result = {p: [] for p in PURPOSES}
-        selected = {key: self.index[key]["deps"] for key in self.statuses if self._state(key) == "approved"}
+        selected = {key: self.index[key]["deps"] for key in self.statuses
+                    if key not in self._retired and self._state(key) == "approved"}
         # 普通候选要求完整依赖；片段按最终消息裁剪，结构化题目另列实际用图。
         complete = set()
         for key in TopologicalSorter(selected).static_order():

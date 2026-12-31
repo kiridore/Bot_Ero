@@ -470,6 +470,18 @@ class _Desktop:
         self.revision.pack(side='left', padx=4)
         _button(header, '启用所选包', self.activate, True)
         _button(header, '停供', self.suspend)
+        annual = _bar(root)
+        ttk.Label(annual, text='整本制作  ', style='Title.TLabel').pack(side='left')
+        _button(annual, '补充依据…', self.pick_sources)
+        self.sources = tk.StringVar(root)
+        ttk.Entry(annual, textvariable=self.sources, state='readonly', width=12).pack(side='left', fill='x', expand=True)
+        _button(annual, '清除', lambda: self.sources.set(''))
+        for action in ('calculate', 'preview', 'generate'):
+            _button(annual, edition.ACTIONS[action], lambda a=action: self.annual(a), action == 'calculate')
+        ttk.Label(annual, text=' 正式版次 ').pack(side='left')
+        self.version = ttk.Entry(annual, width=34)
+        self.version.pack(side='left', padx=4)
+        _button(annual, edition.ACTIONS['export'], lambda: self.annual('export'))
         self.notice = ttk.Label(root, foreground=MUTED)
         self.notice.pack(side='bottom', fill='x', pady=(8, 0))
         split = ttk.Panedwindow(root, orient='horizontal')
@@ -558,6 +570,8 @@ class _Desktop:
         self.run_dir = self.w.run_dir
         self.batch.configure(text=('合成演练' if self.w.demo else '本机复核') + '  /  ' + self.run_dir.name[:10])
         saved = self.w.load_progress()
+        self.sources.set('')
+        self.version.delete(0, 'end')
         self.revision.set('')
         self.revision.configure(values=self.w.versions())
         self.category = saved.get('category') or 'recovery'
@@ -1042,6 +1056,48 @@ class _Desktop:
                 done(future.result())
 
         poll()
+
+    def pick_sources(self):
+        file = filedialog.askopenfilename(parent=self.root, title='可选补充依据（核算、预览和生成共用）',
+                                          filetypes=[('本机依据', '*.json')])
+        if file:
+            self.sources.set(file)
+
+    def annual(self, action):
+        label = edition.ACTIONS[action]
+        sources = self.sources.get() or None
+        version = target = None
+        if action == 'export':
+            sources = None
+            version = self.version.get().strip()
+            if not version:
+                raise ValueError('请填写要导出的正式版次。')
+            path = filedialog.asksaveasfilename(parent=self.root, title='指定不存在的新目录（不覆盖、不上传）',
+                                                 initialfile='yearbook-2026', confirmoverwrite=False)
+            if not path:
+                return
+            target = Path(path)
+        elif action == 'generate' and not messagebox.askokcancel(
+                label, '已核对整本预览及选材范围？将另建正式包，不会启用。\n补充依据：' + (sources or '无'), parent=self.root):
+            return
+
+        def done(result):
+            if action == 'generate':
+                self.version.delete(0, 'end')
+                self.version.insert(0, result['version'])
+            win = _dialog(self.root, label + ' · 仅本机', 790, 460)
+            line = _bar(win)
+            _button(line, '关闭结果', win.destroy)
+            if action == 'calculate':
+                def review():
+                    win.destroy()
+                    self.import_candidates(Path(result['candidates']))
+
+                _button(line, '查看差异并导入', review, True)
+            _show(_text(win), edition.result_text(action, result))
+
+        self.background(label, lambda: edition.run_action(self.w, action, sources=sources,
+                                                         version=version, target=target), done)
 
     def import_candidates(self, path=None):
         if path is None:

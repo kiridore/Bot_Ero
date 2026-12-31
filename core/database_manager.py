@@ -30,7 +30,12 @@ class DbManager:
         self.conn.execute("PRAGMA busy_timeout=5000")
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.cur = self.conn.cursor()
-        init_schema(self.conn, self.cur)
+        try:
+            init_schema(self.conn, self.cur)
+        except BaseException:
+            # 关闭连接回滚未完成的迁移，避免 __del__ 提交部分表。
+            self.conn.close()
+            raise
 
         self.checkin = CheckinManager(self.conn)
         self.points = PointsManager(self.conn)

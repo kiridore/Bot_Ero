@@ -230,10 +230,10 @@ class Publisher:
             require(gate["active"], "当前没有启用的阅读包")
             self.write(gate, active=None, manifest_sha256=None)
 
-    def build(self, workspace, preview=False) -> dict | str:
+    def build(self, workspace, preview=False, *, edition=None) -> dict | str:
         g = self.ready()
-        version, review = opaque(), self.store.revision
-        with tempfile.TemporaryDirectory(dir=self.root) as name:
+        version, review = (edition.folder.name if edition is not None else opaque()), self.store.revision
+        with tempfile.TemporaryDirectory(dir=self.root if edition is None else edition.folder) as name:
             stage = Path(name) / "result"
             stage.mkdir()
             stats = load(workspace.run_dir / "stats.json")
@@ -252,7 +252,7 @@ class Publisher:
 
             def save(path, data):
                 p = stage / path
-                p.parent.mkdir(exist_ok=True)
+                p.parent.mkdir(exist_ok=True, parents=True)
                 with p.open("xb") as f:
                     f.write(data)
                 manifest["files"][path] = digest(data)
@@ -289,6 +289,9 @@ class Publisher:
                     continue
                 ids = {r["id"]: opaque() for r in records}
                 clip_id, assets, messages = opaque(), set(), []
+                if edition is not None:
+                    for mid in ids:
+                        edition.clips[mid].append(clip_id)
                 for row in records:
                     uid = row["sender"]
                     if uid not in authors:
@@ -346,6 +349,12 @@ class Publisher:
                 return dict(stats=public, clips=clips, media=preview_media,
                             allowed={k: len(v) for k, v in approvals.items()})
             save("stats.json", json.dumps(public, ensure_ascii=False).encode())
+            if edition is not None:
+                edition.write(stage, manifest, authors, dependencies, save)
+                with self.store.lock:
+                    require(review == self.store.revision and g == self.ready(), "选材状态有变，请重新核算")
+                    edition.finish(stage, manifest, authors, dependencies)
+                return version
             atomic(stage / "manifest.json", manifest)
             index = dict(format=2, review=review, dependencies=sorted(dependencies), authors=authors,
                          omitted=workspace.omitted_quotes(dependencies), allowed=approvals,

@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from secrets import token_hex
+from typing import cast
 
 from PIL import Image, ImageDraw
 
@@ -176,9 +177,7 @@ class FixtureServer(ThreadingHTTPServer):
 
 
 class OneBot(BaseHTTPRequestHandler):
-    server: FixtureServer
-
-    def log_message(self, *args):
+    def log_message(self, format: str, *args) -> None:
         pass
 
     def respond(self, payload, mime="application/json"):
@@ -191,16 +190,18 @@ class OneBot(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
+        server = cast(FixtureServer, self.server)
         if self.path == "/avatar.png":
-            self.respond(self.server.avatar, "image/png")
-        elif self.path == "/fixture/" + self.server.nonce:
-            self.respond(dict(work=str(self.server.fixture.root.parent), config=self.server.config_hash,
-                              originals=self.server.fixture.originals))
+            self.respond(server.avatar, "image/png")
+        elif self.path == "/fixture/" + server.nonce:
+            self.respond(dict(work=str(server.fixture.root.parent), config=server.config_hash,
+                              originals=server.fixture.originals))
         else:
             self.send_error(404)
 
     def do_POST(self):
-        if self.headers.get("Authorization") != "Bearer " + self.server.nonce:
+        server = cast(FixtureServer, self.server)
+        if self.headers.get("Authorization") != "Bearer " + server.nonce:
             self.send_error(403)
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -210,7 +211,7 @@ class OneBot(BaseHTTPRequestHandler):
         if action == "get_stranger_info" and user in NAMES:
             data = dict(user_id=int(user), nickname=NAMES[user])
         elif action == "get_qq_avatar" and user in NAMES:
-            data = dict(url=f"http://{HOST}:{self.server.server_port}/avatar.png")
+            data = dict(url=f"http://{HOST}:{server.server_port}/avatar.png")
         else:
             self.send_error(404)
             return

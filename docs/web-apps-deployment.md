@@ -2,11 +2,14 @@
 
 本文档是 BotEro 网页端在 VPS 上的部署参考。11 个功能分区（`gallery`、`guestbook`、`profile`、`trpg`、`alarms`、`activities`、`live`、`timeline`、`forum`、`tools`、`weekly`）由**单进程 `webapp`**（端口 8765）承载，全部挂在**单一根域 `littlero.tech`** 下，按**路径分区**访问，不再需要任何子域。**全站登录门控（1.18.0 起）**：除白名单（`/login`、`/api/auth/login`、`/static`、`/shared`、`/api/timeline/events*`）外，未登录访问页面一律 302 重定向到 `/login?next=…`，API 与图片媒体返回 401；凭证支持 `Authorization: Bearer <key>` 头或根域 cookie `botero_key` 任一。
 
+**2026 年度回顾**是首页按条件展示的浏览器专题，不新增常驻分区或端口。普通部署默认关闭。本人直链测试使用 `yearbook.online: false` 和单个 `yearbook.test_user`，按[测试步骤](yearbook-deployment.md)启用正式内容包后重启 Web，不在首页展示。正式上线须先验收代码与素材，再备份、部署同一版代码、核对私有目录和数据库、独立交付成品并重验摘要；显式开放、启用后检查登录、换号、停供与恢复。真实操作次序和命令以[年报部署手册](yearbook-deployment.md)为准。回环预览服务绝不接入反代。
+
 ## 1. URL 方案
 
 | 分区 | 路径 |
 |------|------|
 | 时间线主页 | `/`（登录可见；`webapp/static/timeline.html`，侧边栏导航数据 `webapp/timeline/entries.json`） |
+| 年度回顾（专题） | `/yearbook/2026`、`/api/yearbook/2026/` 下的正文、互动、媒体和导出均须登录；默认不开放 |
 | 议事厅 | `/forum` `/forum/{id}` `/forum/new` `/forum/tags`（长文/公告/投票/评论；详见 `docs/archive/superpowers/specs/2026-08-10-forum-design.md`） |
 | 图库 | `/gallery` |
 | 留言簿 | `/guestbook` |
@@ -32,9 +35,13 @@
 
 ```caddyfile
 littlero.tech {
+	@yearbookCharts path /api/yearbook/2026/chapters/A02 /api/yearbook/2026/chapters/A04
+	encode @yearbookCharts gzip
 	reverse_proxy 127.0.0.1:8765
 }
 ```
+
+仅为年度热力图与年度纪录两份大 JSON 协商 gzip；保留服务端 `private, no-store`，不压缩其他路径或开启缓存。部署前用 `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` 检查实际文件。启用年报后在浏览器网络面板核对：支持 gzip 的已登录请求在这两章较大响应上收到 `Content-Encoding: gzip`，解压后正文和版次不变，未登录直链仍是 401。
 
 > **注意**：旧子域 URL（如 `https://gallery.littlero.tech`）**不做重定向**，直接失效；书签/群链接统一改为 `https://littlero.tech/<分区>`。
 

@@ -733,4 +733,44 @@ def init_schema(conn: sqlite3.Connection, cur: sqlite3.Cursor) -> None:
             updated_at TEXT NOT NULL
         )
     """)
+    # 旧论坛迁移可能已提交前面的事务，三张年报表仍需一起建成。
+    if not conn.in_transaction:
+        cur.execute("BEGIN IMMEDIATE")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS yearbook_wall (
+            year INTEGER NOT NULL,
+            user_id TEXT NOT NULL,
+            entry TEXT NOT NULL UNIQUE,
+            version TEXT NOT NULL,
+            signature TEXT NOT NULL,
+            text TEXT NOT NULL CHECK(length(text) BETWEEN 1 AND 1000),
+            image TEXT,
+            image_sha256 TEXT,
+            offline_consent INTEGER NOT NULL DEFAULT 0 CHECK(offline_consent IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (year, user_id),
+            CHECK((image IS NULL) = (image_sha256 IS NULL))
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS yearbook_seal (
+            year INTEGER PRIMARY KEY,
+            sealed_at INTEGER NOT NULL,
+            revision TEXT NOT NULL
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS yearbook_progress (
+            year INTEGER NOT NULL,
+            user_id TEXT NOT NULL,
+            revision TEXT NOT NULL,
+            game TEXT NOT NULL,
+            mode TEXT NOT NULL,
+            question_keys TEXT NOT NULL,
+            answers TEXT NOT NULL,
+            step INTEGER NOT NULL CHECK(step >= 0),
+            PRIMARY KEY (year, user_id)
+        )
+    """)
     conn.commit()

@@ -39,7 +39,7 @@
 | [`specs/database.md`](specs/database.md) | 数据库 Schema 概述、迁移规则 |
 | [`specs/onebot-protocol.md`](specs/onebot-protocol.md) | OneBot v11 协议、CQ 消息构造 |
 | [`specs/web-gallery.md`](specs/web-gallery.md) | Web 应用架构、共享认证、普通站点与专用验收实例边界、API 路由 |
-| [`specs/yearbook-data.md`](specs/yearbook-data.md) | [2026 年度回顾](docs/yearbook-2026.md) P0：核验固定批次、一次选材和配图排除；回放仅限回环验收，登录后读取共同内容，未公开 |
+| [`specs/yearbook-data.md`](specs/yearbook-data.md) | [2026 年度回顾](docs/yearbook-2026.md)：固定批核验与[本机工作台](specs/yearbook-editor.md)；[正式站点与收藏发行](docs/yearbook-deployment.md)默认关闭。仅浏览器，支持单账号无入口直链测试；正式开放后共同内容登录即读，个人内容限本人 |
 | [`specs/image-generation.md`](specs/image-generation.md) | 图片生成子系统（热度图/档案卡） |
 | [`specs/timeline-protocol.md`](specs/timeline-protocol.md) | 社区时间线事件协议（Event Server / 发送方接入 / 撤回 / 占位符） |
 | [`specs/llm-subsystem.md`](specs/llm-subsystem.md) | LLM 子系统（已弃用） |

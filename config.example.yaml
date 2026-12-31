@@ -31,10 +31,12 @@ paths:
   user_settings: server_data/user_settings
   activity: server_data/activity_archive
   forum_images: server_data/forum_images
-  yearbook: ""  # 可选，年度验收独立私有根（gate.json、releases/）；不得与静态或媒体目录重叠
+  yearbook: ""  # 可选，年报独立私有根（gate.json、releases/）；不得与静态或媒体目录重叠
 
 yearbook:
-  group_id: ""  # 可选，仅核对年报来源群，不查读者群籍，不回退默认群；仅 --yearbook-preview --host 127.0.0.1 使用
+  group_id: ""  # 仅核对年报来源群，不查读者群籍，不回退默认群
+  online: false  # 公开前必须移除 test_user；仅明确授权后改为 true
+  # test_user: "你的社区登录 QQ 号"  # 保持 online: false；仅该账号可直达 /yearbook/2026，首页无入口
 
 webapp:
   host: 0.0.0.0

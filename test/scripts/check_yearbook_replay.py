@@ -13,12 +13,37 @@ def check(fixture):
     from webapp.yearbook.release import Release
 
     schema = app.openapi()
-    assert {path for path in schema["paths"] if "yearbook" in path} == {STATS, REPLAYS + "{clip}"}
-    for url, op, name in [(STATS, "yearbookStats", "YearbookStats"), (REPLAYS + "{clip}", "yearbookReplay", "YearbookReplay")]:
-        method = schema["paths"][url]["get"]
-        assert method["operationId"] == op and method.get("security", schema["security"]) == [{"bearerAuth": []}]
-        assert method["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/" + name
+    expected = {
+        "GET /stats": ("Stats", "YearbookStats"),
+        "GET /replays/{clip}": ("Replay", "YearbookReplay"),
+        "GET /edition": ("Edition", "Edition"),
+        "GET /chapters/{chapter}": ("Chapter", "Chapter"),
+        "GET /entries/{entry}": ("Entry", "Chapter"),
+        "GET /museum": ("Museum", "MuseumPage"),
+        "GET /me": ("Me", "Personal"),
+        "POST /challenges": ("Challenge", "ChallengeTurn"),
+        "GET /challenges/current": ("Current", "ChallengeCurrent"),
+        "DELETE /challenges/current": ("Discard", "ChallengeDiscarded"),
+        "POST /challenges/answer": ("Answer", "ChallengeResult"),
+        "GET /wall": ("Wall", "WallPage"),
+        "PUT /wall/me": ("PutWall", "WallResult"),
+        "DELETE /wall/me": ("DeleteWall", "WallResult"),
+        "GET /souvenirs": ("Souvenirs", "Souvenirs"),
+    }
+    prefix = "/api/yearbook/2026"
+    actual = {verb.upper() + " " + path.removeprefix(prefix): op
+              for path, methods in schema["paths"].items() if "yearbook" in path
+              for verb, op in methods.items()}
+    assert actual.keys() == expected.keys(), actual.keys() ^ expected.keys()
     models = schema["components"]["schemas"]
+    for route, (suffix, model) in expected.items():
+        method = actual[route]
+        assert method["operationId"] == "yearbook" + suffix, route
+        assert method.get("security", schema["security"]) == [{"bearerAuth": []}], route
+        result = method["responses"]["200"]["content"]["application/json"]["schema"]
+        assert result["$ref"] == "#/components/schemas/" + model, (route, result)
+        assert "revision" in models[model]["required"], route
+        assert all(param["name"] != "limit" for param in method.get("parameters", [])), route
     for name, fields in {
         "Stats": "revision cutoff_ms items total page page_size", "Link": "id label",
         "Day": "day partial has_gap messages speakers clips", "Replay": "revision id highlights messages",
@@ -26,7 +51,16 @@ def check(fixture):
     }.items():
         model = models["Yearbook" + name]
         assert set(model["properties"]) == set(model["required"]) == set(fields.split())
-    print("ok: 普通启动可导出且仅两条具名 JSON，字段、授权与操作名一致")
+    for name, fields in {
+        "Edition": "revision name cutoff_ms chapters notice",
+        "Chapter": "revision key title lead note blocks", "Block": "key title note items",
+        "Item": "label key value note values tags image thumb clip entry export_url",
+        "MuseumPage": "revision items total page page_size",
+        "Personal": "revision nickname avatar titles templates pages",
+    }.items():
+        assert set(models[name]["properties"]) == set(fields.split()), name
+        assert models[name]["additionalProperties"] is False, name
+    print("ok: 普通启动可导出且仅 15 个具名 JSON 操作，字段、授权、版次与操作名一致")
 
     http = client(yearbook_preview_app(HOST, PORT))
     assert "/yearbook/" not in http.get("/api/nav", headers=auth(AUTHOR)).text

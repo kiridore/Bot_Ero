@@ -2,7 +2,7 @@
 @view-transition { navigation: none; }
 [hidden] { display: none !important; }
 body { min-height: 0; }
-main {
+:where(body:not(.yb-online)) main {
   max-width: 1120px;
   height: 100vh;
   height: 100dvh;
@@ -11,8 +11,8 @@ main {
   display: flex;
   flex-direction: column;
 }
-h1, h2, h3 { margin: 0; }
-button {
+:where(body:not(.yb-online), #replay) :is(h1, h2, h3) { margin: 0; }
+:where(body:not(.yb-online), #replay, #viewer) button {
   font: inherit;
   color: var(--accent-ink);
   background: transparent;
@@ -22,10 +22,10 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-button:disabled { cursor: default; opacity: .5; }
-button:enabled:hover { background-color: var(--accent-soft); }
-button:focus-visible { outline-offset: -3px; }
-button[aria-pressed="true"] { background: var(--accent); color: var(--paper-card); }
+:where(body:not(.yb-online), #replay, #viewer) button:disabled { cursor: default; opacity: .5; }
+:where(body:not(.yb-online), #replay, #viewer) button:enabled:hover { background-color: var(--accent-soft); }
+:where(body:not(.yb-online), #replay, #viewer) button:focus-visible { outline-offset: -3px; }
+:where(body:not(.yb-online), #replay, #viewer) button[aria-pressed="true"] { background: var(--accent); color: var(--paper-card); }
 .masthead {
   position: relative;
   isolation: isolate;
@@ -42,7 +42,7 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--paper-card
   color: var(--red);
   letter-spacing: .11em;
 }
-h1 { font-size: clamp(26px, 4vw, 42px); letter-spacing: .09em; margin-top: 6px; }
+:where(body:not(.yb-online)) h1 { font-size: clamp(26px, 4vw, 42px); letter-spacing: .09em; margin-top: 6px; }
 .landscape { position: absolute; z-index: -1; bottom: 0; right: 0; width: 45%; max-height: 115%; color: var(--accent); }
 #status:not(:empty), .empty { text-align: center; margin: 12vh auto 1.4rem; color: var(--ink-soft); }
 #retry { align-self: center; }
@@ -59,7 +59,7 @@ h1 { font-size: clamp(26px, 4vw, 42px); letter-spacing: .09em; margin-top: 6px; 
 .ledger:has(+ [hidden]) { grid-column: 1 / -1; }
 .tools, .pager, .replay-head, .jumps { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tools { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-h2 { font-size: 23px; }
+:where(body:not(.yb-online)) h2 { font-size: 23px; }
 .metrics { display: flex; padding: 3px; border-radius: 9px; background: var(--tint); }
 .metrics button { border: none; font-size: 14px; }
 .metrics button[aria-pressed="true"]:hover, .clip[aria-pressed="true"]:hover { background-color: var(--accent); }
@@ -130,7 +130,7 @@ h2 { font-size: 23px; }
 }
 .clip::before { content: ""; border-left: 8px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 .clip::after { content: "→"; margin-left: auto; }
-footer { grid-column: 1 / -1; color: var(--ink-soft); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+:where(body:not(.yb-online)) footer { grid-column: 1 / -1; color: var(--ink-soft); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 回放和图片各占一个原生模态层，始终保留可见的关闭操作。 */
 html:has(dialog[open]) { overflow: hidden; }
@@ -230,12 +230,12 @@ dialog[open] { display: flex; flex-direction: column; }
 #zoomReset { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 820px) {
-  main { padding: max(12px, env(safe-area-inset-top)) 16px max(8px, env(safe-area-inset-bottom)); min-height: 590px; }
+  :where(body:not(.yb-online)) main { padding: max(12px, env(safe-area-inset-top)) 16px max(8px, env(safe-area-inset-bottom)); min-height: 590px; }
   .masthead { padding-bottom: 9px; }
   .imprint { font-size: 13px; }
   .landscape { width: 39%; }
-  h1 { font-size: clamp(20px, 5.3vw, 29px); letter-spacing: .04em; }
-  h2 { font-size: 20px; }
+  :where(body:not(.yb-online)) h1 { font-size: clamp(20px, 5.3vw, 29px); letter-spacing: .04em; }
+  :where(body:not(.yb-online)) h2 { font-size: 20px; }
   #stats { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; margin-top: 12px; }
   .ledger { grid-row: 2; }
   .tools { padding-bottom: 6px; }
@@ -254,7 +254,7 @@ dialog[open] { display: flex; flex-direction: column; }
   .date { font-size: 14px; }
   .tags { font-size: 12px; }
   .pager { padding-top: 8px; }
-  footer { font-size: 12px; text-align: center; text-wrap: balance; }
+  :where(body:not(.yb-online)) footer { font-size: 12px; text-align: center; text-wrap: balance; }
   #replay { width: 100%; }
   .replay-head { padding: max(12px, env(safe-area-inset-top)) 15px 12px; }
   #clipTitle { font-size: 19px; }
@@ -264,4 +264,3 @@ dialog[open] { display: flex; flex-direction: column; }
   .body { max-width: 84%; }
   .bubble { padding: 9px 12px; }
 }
-EOF

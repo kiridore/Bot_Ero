@@ -244,6 +244,18 @@ CREATE TABLE guestbook_likes (
 );
 ```
 
+## 年度回顾
+
+`data.db` 仅存在线互动状态，与社区匿名留言簿和制作机审核库分离。`user_id` 是当前登录账号（TEXT），不是昵称、年报个人分片键或读者名单。除留言图片两列外均非空。
+
+| 表 | 主键 | 其余字段 |
+|----|------|----------|
+| `yearbook_wall` | `year` INTEGER + `user_id` TEXT | `entry` TEXT 全局唯一，`version`、`signature`、`text` 为 TEXT；`image`、`image_sha256` 为同时有值或同时为 NULL 的 TEXT；`offline_consent` INTEGER 0/1 默认 0；`created_at`、`updated_at` INTEGER |
+| `yearbook_seal` | `year` INTEGER | `sealed_at` INTEGER、`revision` TEXT（封存修订） |
+| `yearbook_progress` | `year` INTEGER + `user_id` TEXT | `revision`、`game`、`mode`、`question_keys`、`answers` 为 TEXT，`step` INTEGER ≥ 0 |
+
+每年每账号一条署名留言（1–1,000 字），离线同意独立于发表。无封存行表示尚未封存；封存后撤下更新封存修订，不重开征集。进度仅保留一局未完成的题序与选择，完成或放弃即删，不存成绩历史。写锁与版次校验见 [数据库规范](../specs/database.md#年度回顾)。
+
 ## 群插件配置
 
 ```sql
@@ -574,7 +586,7 @@ CREATE TABLE news_push_state (
 
 ## 重要约束
 
-- **user_id 类型不一致:** `user_assets`/`user_titles` 等旧表用 TEXT，`checkin_records`/抽奖等新表用 INTEGER。新增表统一用 INTEGER；例外：web 侧由 `get_current_user_id` 直接写入的新表（如 `timeline_*`/`forum_*`/`tools_*`/`user_game_stats`）用 TEXT，与 `forum_posts.author_user_id` 一致。
+- **user_id 类型不一致:** `user_assets`/`user_titles` 等旧表用 TEXT，`checkin_records`/抽奖等新表用 INTEGER。新增表统一用 INTEGER；例外：web 侧由 `get_current_user_id` 直接写入的新表（如 `timeline_*`/`forum_*`/`tools_*`/`user_game_stats`/`yearbook_*`）用 TEXT，与 `forum_posts.author_user_id` 一致。
 - **无迁移框架:** Schema 演化通过在 `DbManager.__init__()` 中 `PRAGMA table_info` + `ALTER TABLE ADD COLUMN` 手动执行
 - **不用 DROP COLUMN / ALTER COLUMN**（旧版 SQLite 不支持）
 - **事务:** 多步原子操作用 `BEGIN IMMEDIATE` + try/except/rollback

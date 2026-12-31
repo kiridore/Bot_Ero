@@ -93,6 +93,23 @@
   background: var(--gold);
 }
 
+#tlYearbook:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 4px 18px;
+  border-radius: 3px;
+  background: var(--accent-ink);
+  color: var(--paper-card);
+  font: bold 15px var(--serif);
+  letter-spacing: .08em;
+  text-decoration: none;
+}
+#tlYearbook::after { content: "→"; }
+#tlYearbook:hover { text-decoration: underline; text-underline-offset: 4px; }
+
 .tl-layout {
   display: grid;
   grid-template-columns: 275px minmax(0, 1fr);

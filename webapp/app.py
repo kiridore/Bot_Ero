@@ -29,11 +29,13 @@ from webapp.donate.app import router as donate_router
 from webapp.appversion.app import router as appversion_router
 from webapp.yearbook.app import router as yearbook_router
 from webapp.yearbook.preview import preview_error
+from webapp.yearbook.writes import YearbookWrites
 
 SHARED_STATIC_DIR = Path(__file__).resolve().parent.parent / "core" / "web" / "static"
 
 app = FastAPI(title="BotEro Web", version="1.0.0")
 app.state.yearbook_preview = False
+app.add_middleware(YearbookWrites)
 
 # —— 全局登录门控 ——
 # 白名单：登录页/登录 API/静态资源；/api/timeline/events* 为 bot 事件上报
@@ -75,7 +77,7 @@ async def static_revalidate(request: Request, call_next):
     path = request.scope["path"]
     if path.startswith(("/yearbook/", "/api/yearbook/")):
         if resp.status_code == 422:
-            resp = JSONResponse({"detail": "分页参数无效"}, status_code=422)
+            resp = JSONResponse({"detail": "请求参数无效"}, status_code=422)
         resp.headers["Cache-Control"] = "private, no-store"
     if path.startswith(("/static/", "/shared/", "/archive/")) or path == "/api/nav":
         resp.headers["Cache-Control"] = "no-cache"

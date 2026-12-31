@@ -1,10 +1,11 @@
 # BotEro 路线图
 
-> 当前版本 **2.7.0**（版本号单一来源 `core/config.py::BOTERO_VERSION`，完整变更见 [`CHANGELOG.md`](CHANGELOG.md)）。
+> 当前版本 **2.8.0**（版本号单一来源 `core/config.py::BOTERO_VERSION`，完整变更见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
-## 2026 年度回顾本机回放（2.7.0）
+## 2026 年度回顾（2.7.0 / 2.8.0）
 
-- [核验固定批次、一次选材和片段回放](specs/yearbook-data.md)。仅限制作机及回环验收，不向普通站点开放。
+- 本机制作、片段回放和整本浏览器专题。界面适配电脑与手机浏览器，本届不依赖原生客户端。
+- [设计与验收](docs/yearbook-2026.md) · [工作台](specs/yearbook-editor.md) · [部署、停供与发行](docs/yearbook-deployment.md)。代码默认关闭；先由所有者从直链测试，完成[发布核对单](docs/yearbook-2026.md)后再决定是否向社区开放；群体离线版在手动封存后单独发行。
 
 ## 微博浏览器首页抓取（1.60.1）
 

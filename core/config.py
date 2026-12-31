@@ -5,6 +5,7 @@
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # 当前版本（单一来源，随 CHANGELOG.md 同步更新）
-BOTERO_VERSION = "2.7.0"
+BOTERO_VERSION = "2.8.0"
 
 CONFIG_PATH = Path(os.environ.get("BOTERO_CONFIG") or PROJECT_ROOT / "config.yaml")
 
@@ -119,9 +120,13 @@ ACTIVITY_ROOT = _path("activity", PROJECT_ROOT / "server_data" / "activity_archi
 FORUM_IMAGES_ROOT = _path("forum_images", PROJECT_ROOT / "server_data" / "forum_images")
 DONATE_DIR = _path("donate", PROJECT_ROOT / "server_data" / "donate")
 
-# 年度回顾仅供显式回环验收；缺省不取默认群、不寻找数据目录。
+# 公开与单账号直链测试互斥，误留测试配置时不得向全站开放。
 _yearbook = _sec("yearbook")
 _yearbook_root = _paths.get("yearbook")
+_online = _yearbook.get("online") if isinstance(_yearbook, dict) else None
+YEARBOOK_ONLINE = _online is True and "test_user" not in _yearbook
+_test_user = str(_yearbook.get("test_user")) if _online is False else ""
+YEARBOOK_TEST_USER = _test_user if re.fullmatch(r"[1-9][0-9]*", _test_user) else None
 YEARBOOK_GROUP_ID = str(_yearbook.get("group_id") or "") if isinstance(_yearbook, dict) else ""
 YEARBOOK_ROOT = PROJECT_ROOT / _yearbook_root if isinstance(_yearbook_root, str) and _yearbook_root else None
 

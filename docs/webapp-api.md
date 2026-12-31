@@ -29,7 +29,7 @@ curl -H "Authorization: Bearer <图库密钥>" https://littlero.tech/openapi.jso
 - **分页双形态**（全局无 `limit` 参数）：
   - 偏移列表：`?page=1&page_size=20` → `{"items": [...], "total": int, "page": int, "page_size": int, "has_more": bool?}`；`page_size` 上限逐端点在 openapi 声明；页码超界返回空 `items` 不报错；`page=0`/`page_size=0` → 422。
   - 游标信息流（时间线、论坛帖子/评论）：`?cursor=...&page_size=20` → `{"items": [...], "next_cursor": ...}`（时间线为 `events` 形态）；首页不传 cursor，续读传上次响应的 `next_cursor`，`next_cursor: null` 即取尽。
-- **媒体**：载荷内的图片引用一律为相对路径或文件名，客户端以 Base URL 拼接；`/thumb/`、`/media/`、`/forum/media/`、`/archive/`、`/trpg/media/`、`/donate/media/`、`/api/yearbook/2026/media/` 均要求凭证。年度媒体必须由同源鉴权请求获取，不跟随重定向。
+- **媒体**：载荷内的图片引用一律为相对路径或文件名，客户端以 Base URL 拼接；`/thumb/`、`/media/`、`/forum/media/`、`/archive/`、`/trpg/media/`、`/donate/media/`、`/api/yearbook/2026/media/`、`/api/yearbook/2026/exports/` 均要求凭证。年度媒体与下载必须由同源鉴权请求获取，不跟随重定向。
 - **时间格式**：`YYYY-MM-DD HH:MM:SS`（部分展示场景截断到 `YYYY-MM-DD HH:MM`）。
 - **契约演进**：默认只做 additive 变更（加字段/加端点）；破坏性变更会 minor bump 并在 CHANGELOG 显著标注，旧形态至少保留一个版本。
 
@@ -45,21 +45,36 @@ curl -H "Authorization: Bearer <图库密钥>" https://littlero.tech/openapi.jso
 | GET | `/api/auth/me` | 必须 | 当前用户昵称/头像 |
 | GET | `/api/nav` | 必须 | 导航卡片数组 `[{name, desc, url?, badge?, span?, links?[{label, url?, copy?}]}]`（主页网格 + 侧边栏数据源） |
 
-### 年度回顾（`yearbook`，仅本机验收）
+### 年度回顾（`yearbook`，2026 届仅电脑和手机浏览器）
 
-普通启动保留两条具名 JSON 的 OpenAPI 契约，**不读取年度包、不增加导航**，已登录访问年度路径返回 404。只在独立验收配置中指定 `yearbook.group_id`（仅防拿错来源群的包，不查读者群籍、不回退默认群）和 `paths.yearbook`（仅 `gate.json` 与 `releases/`，不得与工作区、静态或媒体目录重叠）。先启用已核验版本，再执行 `python -m webapp --yearbook-preview --host 127.0.0.1`，访问 `http://127.0.0.1:8765/yearbook/2026`（端口按实际配置）。该实例单进程、不反代，拒绝非回环客户端、异常 Host、代理头和非同源请求；除年度路径外仅接受登录页、登录及会话 API、站点图标、`/static/`、`/shared/`、`/api/nav`、`/openapi.json`，其他路径 404。
+`GET /yearbook/2026` 返回页面结构，无内嵌年度数据。普通站默认关闭、不扫描年报目录；`yearbook.online: true` 且 `paths.yearbook` 下明确启用已核验的格式 3 整本包时才开放。`yearbook.group_id` 只校验来源群。正式开放后所有已登录社区用户均可阅读共同内容，不查名单、群籍或活跃度。另有部署前直链测试：`online: false` 时仅 `yearbook.test_user` 对应的已登录账号可访问已启用的整本包，其他登录账号 404。个人报告、个人挑战、本人纪念品及改删操作只按当前会话定位，昵称相同不共享身份。导航分区不变，首页仅在 `/edition` 有有效版次且响应头 `X-Yearbook-Entry: 1` 时显示专题入口。单账号测试不下发该头；它不参与授权。
 
-| GET 路径 | 说明 |
-|---|---|
-| `/yearbook/2026` | 仅含页面结构，无内嵌年度数据；不进入 OpenAPI。 |
-| `/api/yearbook/2026/stats` | `yearbookStats` → `YearbookStats {revision, cutoff_ms, items, total, page, page_size}`。`page` 默认 1、最小 1；`page_size` 默认 31、范围 1–100。按北京时间自然日升序，越界返回空页。`YearbookDay {day, partial, has_gap, messages, speakers, clips}`，仅获准片段有 `YearbookLink {id, label}`。 |
-| `/api/yearbook/2026/replays/{clip}` | `yearbookReplay` → `YearbookReplay {revision, id, highlights, messages}`，无向外分页。`YearbookMessage {id, ms, nickname, avatar?, is_me, break_before, parts}`；`is_me` 仅由服务端按当前身份计算。`YearbookPart {kind, text?, target?, thumb?, media?, animated}`，`kind` 限 `text/at/face/reply/image/missing`。回复与精彩点只指向本段可见消息；`missing` 仅表示历史缺图，不带地址。 |
-| `/api/yearbook/2026/media/{asset}` | 头像、缩略图、原图和动图仅用此相对路径。逐次核对当前包、可见片段引用与文件摘要，返回完整图片 200（PNG、JPEG、GIF、WebP、BMP），不进入 OpenAPI。 |
+下表路径相对 **`/api/yearbook/2026`**。普通启动导出全部 15 个具名 JSON 操作；页面、图片及下载不进入 OpenAPI。时间戳为 UTC 毫秒，统计日为北京时间 `YYYY-MM-DD`。成功响应均含 `revision`，是整本发布版次，切号不换版。版次、片段、详情和资源标识均为 32 位小写十六进制串。
 
-- `?` 表示响应字段始终存在、可为 null。时间戳为 UTC 毫秒，日期 `YYYY-MM-DD`。版次及对象 ID 是 32 位小写十六进制串。`revision` 是共同内容的发布版，换号不换版。切号时丢弃前一账号的阅读锚点，重新取 `is_me`；未发言者全部为假。遇新版丢弃旧页与旧链接，回到首页。
-- 页面、两个 JSON 接口及图片都校验社区登录（显式 Bearer 优先于根域 cookie）。任何已登录社区用户均能阅读启用的共同内容，不查名单、群籍或活跃度。后端只接受格式 2，响应前复核控制记录；作者映射仅用于判断当前账号，不返回客户端。年报响应 `Cache-Control: private, no-store`，条件请求和 Range 不跳过校验。
-- 未登录页面 302 到登录页，API/媒体 401；请求来源被拒 403，未启用、已停供、不可见或旧对象 404，非法分页 422，控制记录损坏或不可用 503。403、404、503 不注销社区身份。重新进入或后台恢复先重新取数，不沿用旧画面或旧图片。
-- 仅用合成材料验收：`python test/scripts/yearbook_fixture.py` 启动后在另一个终端设置输出的临时 `BOTERO_CONFIG` 并按上述命令启动回环实例。分别以 `login.key`、`other.key`、`reader.key` 登录，对比同名两位作者和无发言读者的本人方向。向临时目录 `control.txt` 每次写一条命令：`a`/`b` 切版，`suspend`/`restore` 停供与恢复，`fault`/`recover` 模拟控制错误与恢复，`stop` 结束。单独验证仅原图 401 时，关闭回环实例，保留夹具和临时配置，改用 `python test/scripts/yearbook_fixture.py serve`。
+| 方法与相对路径 | operationId → 模型 | 请求与结果 |
+|---|---|---|
+| `GET /edition` | `yearbookEdition` → `Edition` | `name, cutoff_ms, chapters, notice`；仅轻量目录、官方及收藏版修订通知，不预取正文。 |
+| `GET /chapters/{chapter}` | `yearbookChapter` → `Chapter` | 按目录键取标题、结论和内容块。00 封面直接翻到 02 目录；旧版 01 不再列出，请求返回 404。00、02、A01–04、A07、A08、A10、A11、C01–05、E01 为共同正文，C02 追加本人的使用记录；B01–14 从本人报告取。D00、E02、T07 为功能入口，使用对应接口。 |
+| `GET /entries/{entry}` | `yearbookEntry` → `Chapter` | 仅当前可见词条（T04）或藏品（T05）的详情、趋势与获准动作。 |
+| `GET /museum` | `yearbookMuseum` → `MuseumPage` | `hall` 匹配完整馆名标签，`q` 包含于藏品标题；`sort=uses`（默认）、`people`、`days`、`span` 分别按发送次数、人数、使用天数、首末跨度降序，同分保持原序。筛选后分页，`page_size` 默认 24。 |
+| `GET /me` | `yearbookMe` → `Personal` | `nickname, avatar, titles, templates, pages`；`titles` 为当前登录人实际佩戴的称号名（按槽位顺序，未佩戴为 `[]`），B10 的 `moments` 现场按时间排序、`key` 为两位月份；固定 B01–14 顺序，每页为同版 `Chapter`。无个人记录使用明确标注的群体视角；未入选回放者仍可有报告。`?user_id=…` 等指定账号参数 → 422。 |
+| `GET /stats` | `yearbookStats` → `YearbookStats` | `cutoff_ms` 与按日期升序的日统计分页，保留 `page_size` 默认 31、范围 1–100。`YearbookDay {day, partial, has_gap, messages, speakers, clips}`，仅获准片段有 `YearbookLink {id, label}`。 |
+| `GET /replays/{clip}` | `yearbookReplay` → `YearbookReplay` | `id, highlights, messages`，无向外分页。`YearbookMessage {id, ms, nickname, avatar, is_me, break_before, parts}`，服务端按会话计算 `is_me`；无匹配者全为假。 |
+| `POST /challenges` | `yearbookChallenge` → `ChallengeTurn` | `revision, kind, mode, size, difficulty`；`kind` 为 D00（综合）或 D01–05，`mode` 为 `fixed` 或 `random`，`size` 为 5/10/20，`difficulty` 为 `normal` 或 `hard`（仅 D00/D03 可选困难，作用于猜月份）。D05 仅用本人依据。 |
+| `GET /challenges/current` | `yearbookCurrent` → `ChallengeCurrent` | `available` 为可用题量；`current` 仅本人未完成局，无进度时为 null。`reviews` 仅当局已答复盘，不取历史成绩。 |
+| `DELETE /challenges/current` | `yearbookDiscard` → `ChallengeDiscarded` | `revision, game`；确认后放弃预期对局。 |
+| `POST /challenges/answer` | `yearbookAnswer` → `ChallengeResult` | `revision, game, step, choice`；`step` 从 0 开始，`choice` 传当步选项键。逐题揭晓；有未答题会被该片段或重叠片段揭示时，暂不返回该回放。末答清进度，随响应交付 `score_png_base64` 和按题序的 `review_clips`（无许可的题为 `""`；非末答整列为 `[]`）。断线先查进度，不盲重发；不保留历史成绩单。 |
+| `GET /wall` | `yearbookWall` → `WallPage` | 留言按发表顺序分页，`page_size` 默认 12。另含署名预览 `signature`、本人项 `mine`（可为 null）、`sealed`。公开项不含账号、修改版本或他人的离线选择。 |
+| `PUT /wall/me` | `yearbookPutWall` → `WallResult` | `revision, expected, text, image_action, image_base64, offline_consent`；每人一条。新建 `expected` 为空串，修改传 `mine.version`。正文 1–1,000 字；`keep/remove/replace` 仅替换时传一张静态 JPEG/PNG/WebP 的 Base64（≤5 MiB、≤1,600 万像素）。离线收录默认 false，改正文或图后须重新选择。 |
+| `DELETE /wall/me` | `yearbookDeleteWall` → `WallResult` | `revision, expected`；仅删除本人当前版本。封存后禁止新增、修改和删除。 |
+| `GET /souvenirs` | `yearbookSouvenirs` → `Souvenirs` | `notice, items`；仅可取作品、本人名片选项与受保护下载地址。名片 `titles` 与 `/me` 同义，不是候选项。群体收藏版在另行封存、制作并发布后才可取。 |
+
+**正文与链接**：`Chapter {revision, key, title, lead, note, blocks}`，`Block {key, title, note, items}`，`Item {label, key, value, note, values, tags, image, thumb, clip, entry, export_url}`。`value` 为字符串，`values` 为数字或 null 的数组，馆藏前四项对应上述四种排序。缺省文本和链接为 `""`，数组为 `[]`。`clip` 与 `entry` 仅供打开同版片段、详情；只在 `export_url` 非空时提供单张保存。回放沿用 `YearbookPart {kind, text, target, thumb, media, animated}`，`kind` 限 `text/at/face/reply/image/missing`；回复与精彩点只指向本段可见消息。回放头像、文本、目标和图址可为 null；`missing` 仅表示历史缺图，不带地址。
+
+- **分页与版次**：偏移分页含 `items, total, page, page_size`，`page` 从 1 开始，越界为空页，除 `/stats` 外 `page_size` 范围 1–50。目录、章节、详情、博物馆、本人报告和纪念品支持可选查询参数 `revision`，不匹配返回 409；写入用 JSON 对象传预期版次，含 DELETE。仅接受同源请求，浏览器 cookie 写入核对 Origin，`Content-Type: application/json`，请求体 ≤8 MiB，拒绝重复字段。冲突后重新拉取，由本人决定，不自动覆盖。
+- **媒体与下载**：`GET /media/{asset}` 逐次核对当前版、可读内容关联与文件摘要，返回完整图片（PNG、JPEG、GIF、WebP、BMP）。`GET /exports/{asset}` 只使用服务端给出的地址；名片只接受 `template, fields`，字段键逗号分隔，隐藏全部传 `fields=`。服务端按会话重读本人佩戴称号，不可提交 `title`、数字或账号。站内可见不代表可保存。群体 PDF/HTML 仅提供当前发布版，停供不追回已保存的文件。
+- **失效**：页面、JSON、媒体及下载都校验社区登录，显式 Bearer 优先于根域 cookie。`Cache-Control: private, no-store`，条件请求或 Range 不跳过授权。未登录页面 302 去登录，接口/媒体/下载 401；拒绝操作 403，未启用、停供、不可见或旧对象 404，状态冲突 409，过大 413，参数非法 422，核验故障 503。错误只含安全字符串 `detail`，不可用不等于注销。重新进入、后台恢复或切号先隐藏旧内容，再按当前会话取数；换版丢弃旧页和旧链接。
+- **合成验收**：`python test/scripts/yearbook_online_fixture.py` 启动独立回环演练，按打印提示用临时密钥切号、切版和停供。格式 2 旧包仅在显式本机实例验收页面、日统计、回放和图片：运行 `python test/scripts/yearbook_fixture.py`，另一终端设置输出的临时 `BOTERO_CONFIG` 后运行 `python -m webapp --yearbook-preview --host 127.0.0.1`。该实例不反代，拒绝非回环、异常 Host、代理头及非同源请求；除年度路径外仅接受登录页、登录及会话 API、站点图标、`/static/`、`/shared/`、`/api/nav`、`/openapi.json`。分别用 `login.key`、`other.key`、`reader.key` 核对同名作者和无发言者的本人方向。向临时 `control.txt` 每次写一条命令：`a`/`b` 切版，`suspend`/`restore` 停供与恢复，`fault`/`recover` 模拟控制错误与恢复，`stop` 结束。单独验证仅原图 401 时关闭回环实例，保留夹具和临时配置，改用 `python test/scripts/yearbook_fixture.py serve`。
 
 ### 时间线（`timeline`）
 

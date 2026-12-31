@@ -500,6 +500,32 @@
     }
   }
 
+  // 专题不占常驻分区。先于 auth.js 取原生 fetch，旧探测的 401 不得清掉新登录。
+  const yearbook = document.getElementById("tlYearbook");
+  const editionFetch = window.fetch?.bind(window);
+  let probe;
+  async function checkEdition(enter = false) {
+    if (!yearbook) return;
+    probe?.abort();
+    const token = GalleryAuth.token();
+    if (!enter || !token || document.hidden) yearbook.hidden = true;
+    if (!token || document.hidden) return;
+    probe = new AbortController();
+    const {signal} = probe;
+    try {
+      const res = await editionFetch("/api/yearbook/2026/edition", {
+        signal, mode: "same-origin", credentials: "same-origin", cache: "no-store",
+        redirect: "error", headers: GalleryAuth.headers()
+      });
+      const book = res.ok && !res.redirected && res.headers.get("X-Yearbook-Entry") === "1" && await res.json();
+      if (signal.aborted || document.hidden || token !== GalleryAuth.token()) return;
+      yearbook.hidden = !book || !/^[a-f0-9]{32}$/.test(book.revision) || !book.chapters?.includes("00");
+      if (enter && !yearbook.hidden) location.assign(yearbook.href);
+    } catch {
+      if (!signal.aborted) yearbook.hidden = true;
+    }
+  }
+
   /* —— 登录态 —— */
   function bindAuth() {
     GalleryAuth.renderAuth(document.getElementById("authArea"));
@@ -507,6 +533,7 @@
     const origLogin = GalleryAuth.login.bind(GalleryAuth);
     GalleryAuth.login = async function (key) {
       const session = await origLogin(key);
+      checkEdition();
       resetFeed();
       const ok = await loadPage();
       if (ok) startPolling();
@@ -521,9 +548,23 @@
 
   pill.addEventListener("click", fetchNewEvents);
 
-  loadNav();
-  bindAuth();
-  initObserver();
+  function start() {
+    loadNav();
+    bindAuth();
+    initObserver();
+    if (!yearbook) return;
+    checkEdition();
+    yearbook.addEventListener("click", e => {
+      e.preventDefault();
+      checkEdition(true);
+    });
+    document.addEventListener("visibilitychange", () => checkEdition());
+    window.addEventListener("pagehide", () => { probe?.abort(); yearbook.hidden = true; });
+    window.addEventListener("pageshow", e => { if (e.persisted) checkEdition(); });
+    window.addEventListener("storage", e => { if (e.key === STORAGE_KEY || e.key === null) checkEdition(); });
+  }
+  if (window.GalleryAuth) start();
+  else document.addEventListener("DOMContentLoaded", start);
 
   const dateEl = document.getElementById("mastheadDate");
   if (dateEl) {

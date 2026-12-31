@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <title>板油还不可以休息哦 · 2026 年度回顾</title>
+  <script src="/shared/theme.js"></script>
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/motion.css">
+  <link rel="stylesheet" href="/static/yearbook.css">
+  <link rel="stylesheet" href="/static/yb-reader.css">
+  <link rel="stylesheet" href="/static/yb-cover.css">
+  <link rel="stylesheet" href="/static/yb-group.css">
+  <link rel="stylesheet" href="/static/yb-language.css">
+  <link rel="stylesheet" href="/static/yb-museum.css">
+  <link rel="stylesheet" href="/static/yb-awards.css">
+  <link rel="stylesheet" href="/static/yb-personal.css">
+  <link rel="stylesheet" href="/static/yb-bot.css">
+  <link rel="stylesheet" href="/static/yb-quiz.css">
+  <link rel="stylesheet" href="/static/yb-wall.css">
+  <link rel="stylesheet" href="/static/yb-keepsakes.css">
+</head>
+<body class="yb-online">
+  <nav class="yb-bar" aria-label="年度回顾">
+    <a href="/"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg>返回社区</a>
+    <span class="yb-imprint"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-10-2v14q6 0 10 2 4-2 10-2V4c-4 0-7 0-10 2v14"/></svg>二〇二六 · 年度回顾</span>
+    <button id="ybBack" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M4 11h10q6 0 6 6v2"/></svg>返回</button>
+    <button id="ybDirectory" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.6M3 12h.6M3 19h.6"/></svg>目录</button>
+    <button id="ybSouvenirs" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-7-5-7 5zM9 8h6"/></svg>纪念品</button>
+  </nav>
+  <aside id="ybNotice" hidden></aside>
+  <div id="ybStatus" role="status">正在翻开年鉴…</div>
+  <button id="ybRetry" type="button" hidden>重新读取</button>
+  <main id="ybReader"></main>
+  <noscript>请启用 JavaScript 阅读年度回顾。</noscript>
+  <dialog id="ybEntry" aria-label="详情">
+    <header><button id="ybClose" type="button" autofocus>关闭详情</button></header>
+    <div id="ybDetail" tabindex="0"></div>
+  </dialog>
+
+  <dialog id="replay" aria-labelledby="clipTitle">
+    <header class="replay-head">
+      <div><div id="clipDate"></div><h2 id="clipTitle"></h2></div>
+      <button id="closeReplay" autofocus>关闭回放</button>
+    </header>
+    <div class="jumps"><div id="highlights"></div><button id="jumpBack" hidden>返回原处</button></div>
+    <div id="thread" tabindex="0" aria-label="聊天回放"></div>
+  </dialog>
+
+  <dialog id="viewer" aria-label="查看图片">
+    <button id="closeViewer" autofocus>关闭图片</button>
+    <div id="picture" tabindex="0" aria-label="图片浏览区"></div>
+    <div id="controls" hidden>
+      <button id="zoomOut" aria-label="缩小">−</button>
+      <button id="zoomReset" aria-label="恢复适合窗口的大小"></button>
+      <button id="zoomIn" aria-label="放大">＋</button>
+      <button id="pause" hidden>暂停</button>
+    </div>
+  </dialog>
+
+  <script src="/shared/motion.js"></script>
+  <!-- 在共享 401 拦截器之前捕获原生 fetch，避免迟到的旧请求注销新会话。 -->
+  <script src="/static/yearbook.js"></script>
+  <script src="/static/yb-reader.js"></script>
+  <script src="/shared/auth.js?v=3"></script>
+  <script src="/static/yb-cover.js"></script>
+  <script src="/static/yb-group.js"></script>
+  <script src="/static/yb-language.js"></script>
+  <script src="/static/yb-museum.js"></script>
+  <script src="/static/yb-awards.js"></script>
+  <script src="/static/yb-personal.js"></script>
+  <script src="/static/yb-bot.js"></script>
+  <script src="/static/yb-quiz.js"></script>
+  <script src="/static/yb-wall.js"></script>
+  <script src="/static/yb-keepsakes.js"></script>
+</body>
+</html>

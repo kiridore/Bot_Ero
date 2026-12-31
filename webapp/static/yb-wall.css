@@ -1,0 +1,108 @@
+/* E02：同一张稿纸上分开本人操作和按发表顺序排列的来信。 */
+.yb-wall-page {
+  max-width: calc(var(--yb-measure) + 2 * var(--yb-gutter));
+  margin: auto;
+  padding: var(--yb-space) var(--yb-gutter);
+  overflow-wrap: anywhere;
+}
+.yb-wall-page :is(h2, h3, h4, p) { margin: 0; }
+.yb-wall-page :is(h2, h3, h4) { color: var(--accent-ink); }
+.yb-wall-page h2 { font: bold var(--yb-title)/1.25 var(--serif); }
+.yb-wall-page h3 { font-size: clamp(22px, 2vw, 26px); }
+.yb-wall-page h4 { font-size: 18px; }
+.yb-wall-page button {
+  font: inherit;
+  min-height: 44px;
+  padding: 7px 13px;
+  color: var(--accent-ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--yb-radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.yb-wall-page button:hover:enabled { border-color: var(--accent); background: var(--accent-soft); }
+.yb-wall-page button:disabled { cursor: default; opacity: .55; }
+.yb-wall-page :is(button, h3, textarea), .yb-wall-status { scroll-margin-block: calc(var(--yb-bar, 56px) + 18px); }
+.yb-wall-head, .yb-wall-actions, .yb-wall-selection, .yb-wall-pager, .yb-wall-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.yb-wall-head { gap: 12px; }
+.yb-wall-stamp, .yb-wall-self {
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 2px 6px;
+  color: var(--red);
+  font: bold 13px var(--serif);
+}
+.yb-wall-self { margin-left: 8px; }
+.yb-wall-page .yb-wall-note { margin-top: 14px; }
+.yb-wall-page :is(.yb-wall-fine, .yb-wall-note, small, .yb-wall-count, .yb-wall-empty) {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.yb-wall-page :is(small, .yb-wall-count) { font-size: 14px; }
+.yb-wall-status:not(:empty) { margin-top: 18px; font-weight: bold; color: var(--accent-ink); }
+.yb-wall-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  gap: var(--yb-space);
+  margin-top: clamp(24px, 3vw, 40px);
+}
+.yb-wall-desk, .yb-wall-feed { min-width: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.yb-wall-desk {
+  background: var(--paper-card);
+  box-shadow: var(--shadow-sm);
+  padding: clamp(20px, 2.5vw, 32px);
+}
+.yb-wall-feed { padding-top: clamp(20px, 2.5vw, 32px); }
+.yb-wall-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.yb-wall-field button { justify-self: start; }
+.yb-wall-field textarea {
+  width: 100%;
+  min-height: 9em;
+  resize: vertical;
+  color: var(--ink);
+  font: 16px/2 var(--sans);
+  background: linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 8px / 100% 2em local var(--paper-card);
+  border: 1px solid var(--line);
+  border-radius: var(--yb-radius);
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.yb-wall-status .yb-wall-field { width: 100%; font-weight: normal; }
+.yb-wall-selection span { min-width: 0; }
+.yb-wall-count { text-align: right; font-family: var(--serif); font-variant-numeric: tabular-nums; }
+.yb-wall-field textarea[aria-invalid=true] + .yb-wall-count { color: var(--red); }
+.yb-wall-selection:empty { display: none; }
+.yb-wall-choice { display: flex; gap: 10px; min-height: 44px; align-items: flex-start; cursor: pointer; }
+.yb-wall-choice input { margin: 4px 0 0; width: 19px; height: 19px; flex: none; }
+.yb-wall-choice + .yb-wall-fine { margin-top: -8px; }
+.yb-wall-page .yb-wall-primary {
+  flex: 1;
+  min-height: 48px;
+  background: var(--accent-ink);
+  color: var(--paper-card);
+  border: 0;
+  font-weight: bold;
+}
+.yb-wall-page .yb-wall-primary:enabled:hover { background: var(--accent); }
+.yb-wall-page .yb-wall-primary:focus-visible { outline-color: var(--accent-ink); }
+.yb-wall-letter { border-top: 1px solid var(--rule); padding: 22px 0; }
+.yb-wall-desk .yb-wall-letter { border: none; padding: 0; }
+.yb-wall-desk .yb-wall-letter h4 { display: none; }
+.yb-wall-letter .yb-wall-text { margin-top: 8px; line-height: 1.9; white-space: pre-wrap; }
+.yb-wall-page .yb-wall-photo { display: block; max-width: 100%; margin-top: 12px; padding: 0; border: none; cursor: zoom-in; }
+.yb-wall-photo img { display: block; max-width: 100%; max-height: 210px; object-fit: contain; }
+.yb-wall-pager { justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 14px; }
+.yb-wall-page .yb-wall-empty { padding: 30px 0; border-top: 1px solid var(--rule); }
+@media (max-width: 760px) {
+  .yb-wall-layout { grid-template-columns: minmax(0, 1fr); }
+  .yb-wall-desk { padding: 0; background: transparent; box-shadow: none; }
+  .yb-wall-feed { padding-top: 0; }
+  .yb-wall-actions button { flex: 1; }
+}
