@@ -29,34 +29,24 @@ def _base(**kw) -> dict:
 
 
 class TestProficiencyBonus(unittest.TestCase):
-    def test_level1_is_2(self):
-        self.assertEqual(finalize(_base(level=1))["prof_bonus"], 2)
-
-    def test_level5_is_3(self):
-        self.assertEqual(finalize(_base(level=5))["prof_bonus"], 3)
-
-    def test_level9_is_4(self):
-        self.assertEqual(finalize(_base(level=9))["prof_bonus"], 4)
-
-    def test_level17_is_6(self):
-        self.assertEqual(finalize(_base(level=17))["prof_bonus"], 6)
+    def test_proficiency_by_level(self):
+        for level, bonus in ((1, 2), (5, 3), (9, 4), (17, 6)):
+            with self.subTest(level=level):
+                self.assertEqual(finalize(_base(level=level))["prof_bonus"], bonus)
 
 
 class TestSavingThrows(unittest.TestCase):
     # 人类 +1 全属性；str 15+1=16 → 加值 +3；dex 14+1=15 → +2
-    def test_no_prof_is_ability_mod(self):
-        data = finalize(_base())
-        self.assertEqual(data["save_mods"]["力量"], 3)
-        self.assertEqual(data["save_mods"]["敏捷"], 2)
+    def test_missing_saving_profs_uses_ability_mods(self):
+        saves = finalize(_base())["save_mods"]
+        self.assertEqual(saves["力量"], 3)
+        self.assertEqual(saves["敏捷"], 2)
+        self.assertEqual(saves["魅力"], -1)
 
     def test_prof_adds_proficiency(self):
         data = finalize(_base(saving_profs=["力量"]))
         self.assertEqual(data["save_mods"]["力量"], 3 + 2)
         self.assertEqual(data["save_mods"]["敏捷"], 2)
-
-    def test_missing_saving_profs_defaults_empty(self):
-        data = finalize(_base())
-        self.assertEqual(data["save_mods"]["魅力"], -1)
 
 
 class TestDerived(unittest.TestCase):

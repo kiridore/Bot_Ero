@@ -93,7 +93,7 @@ try:
     check("打卡成功", resp.status == 200 and payload.get("success") is True)
     check("响应不卡顿（<5s，无自回环死锁）", elapsed < 5, f"{elapsed:.2f}s")
 
-    time.sleep(1.0)  # best-effort 发送完成落库
+    # 打卡响应已等待同步上报，直接核对真实时间线表。
     conn = sqlite3.connect(str(config.DB_PATH))
     rows = conn.execute(
         "SELECT dedup_key FROM timeline_events WHERE source='checkin' ORDER BY rowid DESC LIMIT 1"

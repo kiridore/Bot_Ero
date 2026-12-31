@@ -24,7 +24,7 @@ def install(f):
     person = f.people[AUTHOR]
     profile = read(f.folder / f'people/{person}.json')
     profile.update(nickname=ctx.names['owner'], pages=list(ctx.people['owner'].values()))
-    f.replace(f'people/{person}.json', profile)
+    files = {f'people/{person}.json': profile}
     owners = {'*': 'public', 'owner': person, '': 'guest', **{u: f.people[u] for u in (HIGH, IMAGE, SINGLE)}}
     for uid in ('', HIGH, IMAGE, SINGLE):
         data = read(f.folder / f'people/{owners[uid]}.json')
@@ -35,7 +35,7 @@ def install(f):
     ctx.avatars['owner'] = profile['avatar']
     def put(raw):
         key = token_hex(16)
-        f.replace('exports/'+key, raw)
+        files['exports/'+key] = raw
         return key
 
     def media(url):
@@ -46,10 +46,11 @@ def install(f):
 
     raw = media('净化图')
     single = put(raw)
-    f.replace('images.json', [dict(key=single, label='表情包', mime='image/png')])
+    files['images.json'] = [dict(key=single, label='表情包', mime='image/png')]
     works = keepsakes.build(ctx, put, media)
     for key, owner in owners.items():
-        f.replace(f'souvenirs/{owner}.json', works[key])
+        files[f'souvenirs/{owner}.json'] = works[key]
+    f.replace_many(files)
     return works, single, raw
 
 

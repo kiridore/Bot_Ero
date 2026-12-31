@@ -60,50 +60,22 @@ class AppVersionTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["sha256"], "ab" * 32)
 
-    def test_invalid_apk_url_scheme(self):
-        r = self._get(dict(MANIFEST, apk_url="ftp://oss.example.com/app.apk"))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("apk_url", r.json()["detail"])
-
-    def test_invalid_apk_url_not_absolute(self):
-        r = self._get(dict(MANIFEST, apk_url="app-release.apk"))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("apk_url", r.json()["detail"])
-
-    def test_invalid_sha256_not_hex(self):
-        r = self._get(dict(MANIFEST, sha256="not-a-sha256"))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("sha256", r.json()["detail"])
-
-    def test_invalid_size_negative(self):
-        r = self._get(dict(MANIFEST, size=-1))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("size", r.json()["detail"])
-
-    def test_invalid_size_not_integer(self):
-        r = self._get(dict(MANIFEST, size="58976234.5"))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("size", r.json()["detail"])
-
-    def test_invalid_version_code_not_positive(self):
-        r = self._get(dict(MANIFEST, version_code=0))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("version_code", r.json()["detail"])
-
-    def test_invalid_version_code_not_integer(self):
-        r = self._get(dict(MANIFEST, version_code="abc"))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("version_code", r.json()["detail"])
-
-    def test_invalid_empty_version(self):
-        r = self._get(dict(MANIFEST, version=""))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("version", r.json()["detail"])
-
-    def test_invalid_min_supported_version_code_negative(self):
-        r = self._get(dict(MANIFEST, min_supported_version_code=-1))
-        self.assertEqual(r.status_code, 500, r.text)
-        self.assertIn("min_supported_version_code", r.json()["detail"])
+    def test_invalid_manifest_fields_return_500(self):
+        for field, value in (
+            ("apk_url", "ftp://oss.example.com/app.apk"),
+            ("apk_url", "app-release.apk"),
+            ("sha256", "not-a-sha256"),
+            ("size", -1),
+            ("size", "58976234.5"),
+            ("version_code", 0),
+            ("version_code", "abc"),
+            ("version", ""),
+            ("min_supported_version_code", -1),
+        ):
+            with self.subTest(field=field, value=value):
+                r = self._get({**MANIFEST, field: value})
+                self.assertEqual(r.status_code, 500, r.text)
+                self.assertIn(field, r.json()["detail"])
 
     def test_invalid_non_mapping_section(self):
         r = self._get("oops")

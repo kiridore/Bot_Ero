@@ -158,4 +158,7 @@ main { padding: 12px 16px 3rem; max-width: 1600px; margin: 0 auto; }
 
 ### 模式 4：测试隔离
 
+- `test/scripts/_env.py::write_config` 默认用 `offline://onebot` 和 `offline://timeline` 触发请求失败分支，不等待关闭的端口。验证真实上报时显式传入测试服务的回环地址，见 `test/scripts/check_web_checkin_timeline.py`。
+- 单连接测试可每例使用独立的 SQLite `:memory:` 库并执行 `init_schema`。多连接并发、重启恢复和落盘检查仍用临时文件库。
+
 webapp 冒烟必须用临时 `config.yaml`（`BOTERO_CONFIG=<临时配置> python3 -m webapp`，数据路径指向临时目录）；测完清理残留行（`DELETE FROM timeline_events WHERE id IN (...)`），防止测试数据污染生产表。

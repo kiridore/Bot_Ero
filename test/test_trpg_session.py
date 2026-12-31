@@ -383,29 +383,17 @@ class TestRecordOrder(IsolationMixin, unittest.TestCase):
 # ── 指令匹配 ──────────────────────────────────────────
 
 class TestTrpgSessionMatch(IsolationMixin, unittest.TestCase):
-    def test_match_command(self):
-        ctx = _group_event([_text_seg("/跑团 记录 开始")])
-        self.assertTrue(TrpgSessionPlugin(ctx).match("message"))
+    def test_recording_commands(self):
+        for msg in ("/跑团 记录 开始", "/跑团 记录 列表", "/跑团 记录"):
+            with self.subTest(msg=msg):
+                ctx = _group_event([_text_seg(msg)])
+                self.assertTrue(TrpgSessionPlugin(ctx).match("message"))
 
-    def test_match_list(self):
-        ctx = _group_event([_text_seg("/跑团 记录 列表")])
-        self.assertTrue(TrpgSessionPlugin(ctx).match("message"))
-
-    def test_match_plain_command(self):
-        ctx = _group_event([_text_seg("/跑团 记录")])
-        self.assertTrue(TrpgSessionPlugin(ctx).match("message"))
-
-    def test_no_match_other(self):
-        ctx = _group_event([_text_seg(".r 2d6")])
-        self.assertFalse(TrpgSessionPlugin(ctx).match("message"))
-
-    def test_old_command_not_matched(self):
-        ctx = _group_event([_text_seg("/跑团记录 开始")])
-        self.assertFalse(TrpgSessionPlugin(ctx).match("message"))
-
-    def test_role_subcommand_left_to_char_plugin(self):
-        ctx = _group_event([_text_seg("/跑团 角色 查看")])
-        self.assertFalse(TrpgSessionPlugin(ctx).match("message"))
+    def test_ignore_unrelated_and_legacy_commands(self):
+        for msg in (".r 2d6", "/跑团记录 开始", "/跑团 角色 查看"):
+            with self.subTest(msg=msg):
+                ctx = _group_event([_text_seg(msg)])
+                self.assertFalse(TrpgSessionPlugin(ctx).match("message"))
 
     def test_no_match_non_message(self):
         ctx = _group_event([_text_seg("hello")])

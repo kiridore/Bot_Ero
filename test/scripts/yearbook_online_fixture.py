@@ -207,34 +207,40 @@ class Fixture:
         tmp.replace(self.root / 'gate.json')
 
     def replace(self, name: str, obj: dict | list | bytes):
-        """只改当前合成版的白名单文件；追加资源也要重签，绝不接受相对路径跳转。"""
+        self.replace_many({name: obj})
+
+    def replace_many(self, files: dict):
+        """同一轮准备先校验所有路径，再逐文件核算，只更新一次清单和控制记录。"""
         from webapp.yearbook.release import checked_path
 
         manifest = self.folder / 'manifest.json'
         checked_path(manifest)
         info = read(manifest)
-        asset = name.removeprefix('media/')
-        media = name.startswith('media/') and ASSET.fullmatch(asset)
-        allowed = book_files([name], self.people.values()) | {'stats.json'}
+        allowed = book_files(files, self.people.values()) | {'stats.json'}
         allowed.update(f'clips/{key}.json' for key in info['clips'] if ASSET.fullmatch(key))
-        if not media and name not in allowed:
-            raise ValueError('不在测试清单内')
-        path = self.folder / name
-        checked_path(path.parent)
-        if path.exists() or path.is_symlink():
-            checked_path(path)
-        if name.endswith('.json') and isinstance(obj, (dict, list)):
-            p0.write_json(path, obj)
-        elif not name.endswith('.json') and isinstance(obj, bytes):
+        for name, obj in files.items():
+            asset = name.removeprefix('media/')
+            media = name.startswith('media/') and ASSET.fullmatch(asset)
+            if not media and name not in allowed:
+                raise ValueError('不在测试清单内')
+            path = self.folder / name
+            checked_path(path.parent)
+            if path.exists() or path.is_symlink():
+                checked_path(path)
+            if not isinstance(obj, (dict, list) if name.endswith('.json') else bytes):
+                raise ValueError('需要 JSON 对象、数组或二进制资源')
             if media:
                 with Image.open(BytesIO(obj)) as image:
                     if image.format is None:
                         raise ValueError('无法识别图片格式')
                     info['media'][asset] = Image.MIME[image.format]
-            path.write_bytes(obj)
-        else:
-            raise ValueError('需要 JSON 对象、数组或二进制资源')
-        info['files'][name] = p0.digest(path)
+        for name, obj in files.items():
+            path = self.folder / name
+            if isinstance(obj, bytes):
+                path.write_bytes(obj)
+            else:
+                p0.write_json(path, obj)
+            info['files'][name] = p0.digest(path)
         p0.write_json(manifest, info)
         self.releases[self.edition]['manifest_sha256'] = p0.digest(manifest)
         self._write_gate()

@@ -1,9 +1,7 @@
 """测试活动群聊指令。
 运行: pytest test/test_activity_commands.py
 """
-import os
 import sys
-import sqlite3
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -12,23 +10,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import core.context as context
 from core.event import Event
 from core.tiptap import plain_to_tiptap
-from core.db._base import init_schema
-from core.db.activity import ActivityManager
 import plugins.activity as activity_mod
-from plugins.activity import ActivityPlugin
+from plugins.activity import ActivityPlugin, _parse_duration
+from test.activity_fixture import ActivityPluginCase
 from test.helper import MockApiWrapper, make_group_message
 
-DB_PATH = "/tmp/test_activity_cmd.db"
 GID = 296470819
-
-
-class _Db:
-    """测试用：仅挂 activity 管理器，跳过真实 DbManager 的全局库。"""
-    def __init__(self, conn):
-        self.activity = ActivityManager(conn)
 
 
 def _sent_text(plugin):
@@ -36,25 +25,18 @@ def _sent_text(plugin):
     return plugin.api.sent_messages[-1][1][0]["data"]["text"]
 
 
-class TestCommands(unittest.TestCase):
-    def setUp(self):
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
-        self.conn = sqlite3.connect(DB_PATH)
-        init_schema(self.conn, self.conn.cursor())
-        self.db = _Db(self.conn)
-        self.old_python_data_path = context.python_data_path
-        context.python_data_path = "/tmp/test_activity_archive_cmd"
-        # 隔离时间线事件网络调用（best-effort 也会打 127.0.0.1，测试统一拦截记录）
-        self.timeline_events = []
-        self._orig_emit = activity_mod.emit_event
-        activity_mod.emit_event = lambda **kw: self.timeline_events.append(kw)
+class TestDuration(unittest.TestCase):
+    def test_parse_duration(self):
+        for text, hours in (("48", 48.0), ("48小时", 48.0), ("2天", 48.0),
+                            ("1.5天", 36.0), ("2d", 48.0), (" 3 天 ", 72.0)):
+            with self.subTest(text=text):
+                self.assertEqual(_parse_duration(text), hours)
+        for text in ("abc", "0小时", "-2天"):
+            with self.subTest(text=text):
+                self.assertIsNone(_parse_duration(text))
 
-    def tearDown(self):
-        context.python_data_path = self.old_python_data_path
-        activity_mod.emit_event = self._orig_emit
-        self.conn.close()
 
+class TestCommands(ActivityPluginCase):
     def _run(self, text, user_id=123456):
         raw = make_group_message(text, user_id=user_id, group_id=GID)
         plugin = ActivityPlugin.__new__(ActivityPlugin)
@@ -144,18 +126,6 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(act["description"], plain_to_tiptap("三天"))
         self.assertEqual(act["hours_per_user"], 48.0)
 
-    def test_parse_duration(self):
-        from plugins.activity import _parse_duration
-        self.assertEqual(_parse_duration("48"), 48.0)
-        self.assertEqual(_parse_duration("48小时"), 48.0)
-        self.assertEqual(_parse_duration("2天"), 48.0)
-        self.assertEqual(_parse_duration("1.5天"), 36.0)
-        self.assertEqual(_parse_duration("2d"), 48.0)
-        self.assertEqual(_parse_duration(" 3 天 "), 72.0)
-        self.assertIsNone(_parse_duration("abc"))
-        self.assertIsNone(_parse_duration("0小时"))
-        self.assertIsNone(_parse_duration("-2天"))
-
     def test_create_relay_with_description(self):
         p = self._run("/活动 创建 接龙 端午 围绕粽子自由创作 2天")
         p.handle()
@@ -211,31 +181,20 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(act["signup_deadline"], sd + ":00")
         self.assertEqual(act["deadline"], dl + ":00")
 
-    def test_create_param_duplicate(self):
-        p = self._run("/活动 创建 接龙 t 限时 2天 限时 3天")
-        p.handle()
-        self.assertIn("重复", _sent_text(p))
-        self.assertIsNone(self.db.activity.get_active_activity(GID))
-
-    def test_create_param_bad_time(self):
-        p = self._run("/活动 创建 接龙 t 报名截止 后天")
-        p.handle()
-        self.assertIn("时间格式错误", _sent_text(p))
-        self.assertIsNone(self.db.activity.get_active_activity(GID))
-
-    def test_create_past_deadline_rejected(self):
-        """截止时间早于当前时间 → 创建被拒。"""
-        p = self._run("/活动 创建 接龙 t 截止 2000-01-01 00:00")
-        p.handle()
-        self.assertIn("晚于当前时间", _sent_text(p))
-        self.assertIsNone(self.db.activity.get_active_activity(GID))
-
-    def test_create_past_signup_deadline_rejected(self):
+    def test_create_invalid_params(self):
         d = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M")
-        p = self._run(f"/活动 创建 匹配 中秋 报名截止 2000-01-01 00:00 截止 {d}")
-        p.handle()
-        self.assertIn("晚于当前时间", _sent_text(p))
-        self.assertIsNone(self.db.activity.get_active_activity(GID))
+        for command, error in (
+            ("/活动 创建 接龙 t 限时 2天 限时 3天", "重复"),
+            ("/活动 创建 接龙 t 报名截止 后天", "时间格式错误"),
+            ("/活动 创建 接龙 t 截止 2000-01-01 00:00", "晚于当前时间"),
+            (f"/活动 创建 匹配 中秋 报名截止 2000-01-01 00:00 截止 {d}", "晚于当前时间"),
+            ("/活动 创建 征集 端午征稿", "截止"),
+        ):
+            with self.subTest(command=command):
+                p = self._run(command)
+                p.handle()
+                self.assertIn(error, _sent_text(p))
+                self.assertIsNone(self.db.activity.get_active_activity(GID))
 
     def test_start_past_deadline_rejected(self):
         """创建后截止时间已过（模拟时间流逝）→ 开始被拒。"""
@@ -247,14 +206,6 @@ class TestCommands(unittest.TestCase):
         p.handle()
         self.assertIn("无法开始", _sent_text(p))
         self.assertEqual(self.db.activity.get_active_activity(GID)["status"], "open")
-
-    def _group_announce_texts(self, p) -> str:
-        """汇总群公告（call_api send_group_msg）文本，警告走此通道。"""
-        return "".join(
-            seg["data"]["text"]
-            for a, c in p.api.api_calls if a == "send_group_msg"
-            for seg in c["message"] if seg["type"] == "text"
-        )
 
     def test_start_warns_deadline_conflict(self):
         """接龙截止早于最晚理论完成时间（2人×2天 > 1天）→ 开始群公告警告。"""
@@ -391,11 +342,6 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(self.db.activity.get_activity(aid_b)["status"], "running")
 
     # ── 征集（collect）──
-
-    def test_collect_create_requires_deadline(self):
-        p = self._run("/活动 创建 征集 端午征稿")
-        p.handle()
-        self.assertIn("截止", _sent_text(p))
 
     def test_collect_create_and_flow(self):
         d = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M")

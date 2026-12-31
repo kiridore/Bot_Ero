@@ -1,9 +1,7 @@
 """测试活动数据访问层。
 运行: pytest test/test_activity_db.py
 """
-import os
 import sys
-import sqlite3
 import unittest
 from pathlib import Path
 
@@ -11,22 +9,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from core.db.activity import ActivityManager
-
-DB_PATH = "/tmp/test_activity.db"
+from test.activity_fixture import activity_manager
 
 
 class TestActivityDb(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
-        self.conn = sqlite3.connect(DB_PATH)
-        from core.db._base import init_schema
-        init_schema(self.conn, self.conn.cursor())
-        self.m = ActivityManager(self.conn)
-
-    def tearDown(self):
-        self.conn.close()
+        self.m = activity_manager(self)
 
     def test_create_and_get(self):
         aid = self.m.create_activity(296470819, "relay", "端午接龙", "粽子", "1", hours_per_user=48.0)

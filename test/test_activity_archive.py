@@ -4,7 +4,6 @@
 import os
 import sys
 import json
-import shutil
 import unittest
 from pathlib import Path
 
@@ -12,10 +11,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import core.context as context
 from plugins.activity import archive
-
-TEST_ROOT = "/tmp/test_activity_archive"
+from test.activity_fixture import ArchiveCase
 
 
 def _member(uid, nick, seq, status="done", content=None, images=None):
@@ -26,16 +23,7 @@ def _member(uid, nick, seq, status="done", content=None, images=None):
     }
 
 
-class TestArchive(unittest.TestCase):
-    def setUp(self):
-        self._old_python_data_path = context.python_data_path
-        context.python_data_path = TEST_ROOT
-        if os.path.exists(TEST_ROOT):
-            shutil.rmtree(TEST_ROOT)
-
-    def tearDown(self):
-        context.python_data_path = self._old_python_data_path
-
+class TestArchive(ArchiveCase):
     def test_archive_relay(self):
         act = {"id": 1, "type": "relay", "title": "端午接龙", "description": "粽子",
                "group_id": 296470819, "created_at": "2026-09-01 00:00:00",

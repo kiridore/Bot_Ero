@@ -1,7 +1,6 @@
 """打卡私聊标记回归：私聊/群聊写入 is_private 列，事件 data 带 private 标记。
 运行: pytest test/test_checkin_privacy.py
 """
-import os
 import sys
 import sqlite3
 import unittest
@@ -24,8 +23,6 @@ from core.db.titles import TitlesManager
 from plugins.checkin import CheckinPlugin
 from test.helper import MockApiWrapper, make_group_message, make_private_message
 
-DB_PATH = "/tmp/test_checkin_privacy.db"
-
 
 class _Db:
     """checkin 插件 handle 全链路所需管理器（照 test_lottery_bulk 模式）。"""
@@ -46,9 +43,7 @@ def _with_image(raw: dict, filename: str) -> dict:
 
 class TestCheckinPrivateFlag(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
-        self.conn = sqlite3.connect(DB_PATH)
+        self.conn = sqlite3.connect(":memory:")
         init_schema(self.conn, self.conn.cursor())
         self.db = _Db(self.conn)
         self._emitted = []

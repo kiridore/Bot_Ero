@@ -1,7 +1,6 @@
 """补卡插件权限与日期校验回归。
 运行: pytest test/test_remedy_checkin.py
 """
-import os
 import sys
 import sqlite3
 import unittest
@@ -20,8 +19,6 @@ from core.db.checkin import CheckinManager
 from core.db.points import PointsManager
 from plugins.remedy_checkin import RemedyCheckinPlugin
 from test.helper import MockApiWrapper
-
-DB_PATH = "/tmp/test_remedy_checkin.db"
 
 PAST_MONDAY = (datetime.now() - timedelta(days=10)).strftime("%Y-%m-%d")   # 上上周内某天
 FUTURE_DATE = (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%d")   # 两周后
@@ -51,9 +48,7 @@ def _last_text(plugin):
 
 class TestRemedyGuard(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
-        self.conn = sqlite3.connect(DB_PATH)
+        self.conn = sqlite3.connect(":memory:")
         init_schema(self.conn, self.conn.cursor())
         self.db = _Db(self.conn)
 
@@ -70,9 +65,12 @@ class TestRemedyGuard(unittest.TestCase):
         return plugin
 
     def test_super_remedy_denied_for_member(self):
-        plugin = self._run(f"/超级补卡 {PAST_MONDAY}")
-        self.assertIn("管理员", _last_text(plugin))
-        self.assertEqual(self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00"), [])
+        for command in ("/超级补卡", "/超级单日补卡"):
+            with self.subTest(command=command):
+                plugin = self._run(f"{command} {PAST_MONDAY}")
+                self.assertIn("管理员", _last_text(plugin))
+                rows = self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00")
+                self.assertEqual(rows, [])
 
     def test_remedy_for_other_denied_for_member(self):
         self.db.points.set("123456", 10)
@@ -80,19 +78,15 @@ class TestRemedyGuard(unittest.TestCase):
         self.assertIn("管理员", _last_text(plugin))
         self.assertEqual(self.db.checkin.remedy_used(datetime.now().year, "999999"), 0)
 
-    def test_future_week_rejected(self):
+    def test_future_remedy_rejected(self):
         self.db.points.set("123456", 10)
-        plugin = self._run(f"/补卡 {FUTURE_DATE}")
-        self.assertIn("还没过完", _last_text(plugin))
-        rows = self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00")
-        self.assertEqual(rows, [])
-
-    def test_future_single_day_rejected(self):
-        self.db.points.set("123456", 10)
-        plugin = self._run(f"/单日补卡 {FUTURE_DATE}")
-        self.assertIn("还没过完", _last_text(plugin))
-        rows = self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00")
-        self.assertEqual(rows, [])
+        for command in ("/补卡", "/单日补卡"):
+            with self.subTest(command=command):
+                plugin = self._run(f"{command} {FUTURE_DATE}")
+                self.assertIn("还没过完", _last_text(plugin))
+                self.assertEqual(self.db.points.get("123456"), 10)
+                rows = self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00")
+                self.assertEqual(rows, [])
 
     def test_admin_super_remedy_for_other_succeeds_free(self):
         self.db.points.set("777777", 0)  # 目标用户 0 分也能被管理员免费补
@@ -100,11 +94,6 @@ class TestRemedyGuard(unittest.TestCase):
         self.assertIn("补上了喵", _last_text(plugin))
         self.assertEqual(self.db.points.get("777777"), 0)  # 免扣分
         self.assertEqual(self.db.checkin.remedy_used(datetime.now().year, "777777"), 0)  # 免额度
-
-    def test_super_single_day_denied_for_member(self):
-        plugin = self._run(f"/超级单日补卡 {PAST_MONDAY}")
-        self.assertIn("管理员", _last_text(plugin))
-        self.assertEqual(self.db.checkin.search_user_range(123456, "2000-01-01 00:00:00", "2100-01-01 00:00:00"), [])
 
     def test_admin_super_single_day_for_other_free(self):
         """管理员免费单日代补：免扣分、免额度、可代他人。"""

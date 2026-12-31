@@ -29,7 +29,7 @@ let fail = 0;
 function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!ok) fail++; }
 
 // 每次场景重建全局 DOM 并 eval 真实脚本
-function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
+async function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
   const els = {};
   global.location = {
     hostname: "127.0.0.1", protocol: "http:", search: "", href: "http://127.0.0.1/forum/1",
@@ -94,25 +94,23 @@ function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
 
   const detailSrc = fs.readFileSync("webapp/static/forum_detail.js", "utf8");
   eval(detailSrc);
+  await new Promise(resolve => setImmediate(resolve));
   return els;
 }
 
 (async () => {
   // 场景 1：本人查看 → 显示编辑/删除
-  const els1 = runScenario("1057613133", "1057613133");
-  await new Promise((r) => setTimeout(r, 120));
+  const els1 = await runScenario("1057613133", "1057613133");
   check("作者查看：postActions 显示（按钮已接线）", els1.postActions.hidden === false);
   check("详情 meta 显示浏览量（眼睛图标 + 数字）",
     els1.postMeta.innerHTML.includes("<svg") && els1.postMeta.innerHTML.includes(">5<"));
 
   // 场景 2：他人查看 → 隐藏
-  const els2 = runScenario("3915014383", "1057613133");
-  await new Promise((r) => setTimeout(r, 120));
+  const els2 = await runScenario("3915014383", "1057613133");
   check("他人查看：postActions 保持隐藏", els2.postActions.hidden !== false);
 
   // 场景 3：未登录 → 隐藏
-  const els3 = runScenario(null, "1057613133");
-  await new Promise((r) => setTimeout(r, 120));
+  const els3 = await runScenario(null, "1057613133");
   check("未登录：postActions 保持隐藏", els3.postActions.hidden !== false);
 
   // 场景 4：富文本渲染 — marks（加粗/斜体/删除线/行内代码）与结构节点
@@ -128,8 +126,7 @@ function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
       { type: "paragraph", content: [{ type: "text", text: "<b>原样</b>&" }] },
     ],
   });
-  const els4 = runScenario("1057613133", "1057613133", { body_json: richBody });
-  await new Promise((r) => setTimeout(r, 120));
+  const els4 = await runScenario("1057613133", "1057613133", { body_json: richBody });
   const html = els4.postBody.innerHTML;
   check("加粗渲染为 <strong>", html.includes("<strong>加粗</strong>"));
   check("斜体渲染为 <em>", html.includes("<em>斜体</em>"));
@@ -169,8 +166,7 @@ function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
     ],
     next_cursor: null, total: 3,
   };
-  const els5 = runScenario(B_UID, A_UID, null, threadPayload);
-  await new Promise((r) => setTimeout(r, 120));
+  const els5 = await runScenario(B_UID, A_UID, null, threadPayload);
   const top5 = els5.commentsList.children[0];
   const replies5 = els5.commentsList.children[1];
   check("顶层评论渲染", top5 && top5.dataset.commentId === 1 && top5.children[1].textContent === "顶层评论");
@@ -196,8 +192,7 @@ function runScenario(sessionUid, authorUid, payloadOverride, commentsOverride) {
   check("点 × 清除回复目标", chip._removed === true);
 
   // 场景 7：未登录 → 无任何评论操作按钮
-  const els7 = runScenario(null, A_UID, null, threadPayload);
-  await new Promise((r) => setTimeout(r, 120));
+  const els7 = await runScenario(null, A_UID, null, threadPayload);
   const top7 = els7.commentsList.children[0];
   const acts7 = top7.children[0].children.filter((c) => c.className === "forum-comment-actions")[0];
   check("未登录无操作按钮", acts7 && acts7.children.length === 0);

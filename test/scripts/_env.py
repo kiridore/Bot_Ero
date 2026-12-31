@@ -38,8 +38,8 @@ def write_config(tmp_dir: str, **section_overrides) -> str:
             "python_data_path": os.path.join(tmp_dir, "server_data"),
             "onebot_qq_volume": "",
         },
-        # OneBot HTTP 指向必然拒绝连接的地址：昵称/头像解析立即失败降级
-        "onebot": {"http_url": "http://127.0.0.1:1", "token": "123456"},
+        # 私有版要求非空地址。未显式启用联调的服务用非网络协议，立即走请求失败分支。
+        "onebot": {"http_url": "offline://onebot", "token": "123456"},
         "paths": {
             "db": os.path.join(tmp_dir, "data.db"),
             "message_log_db": os.path.join(tmp_dir, "message_log.db"),
@@ -51,7 +51,7 @@ def write_config(tmp_dir: str, **section_overrides) -> str:
         },
         "thumbs": {"cache_dir": os.path.join(tmp_dir, "thumb_cache")},
         "auth": {"salt": "test-salt", "old_salts": []},
-        "timeline": {"url": "http://127.0.0.1:8765", "token": "test-timeline-token"},
+        "timeline": {"url": "offline://timeline", "token": "test-timeline-token"},
     }
     cfg = _merge(cfg, section_overrides)
     for sub in ("record_images", "trpg_chars", "user_settings", "activity_archive",

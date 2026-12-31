@@ -1,7 +1,6 @@
 """测试抽奖插件 /一键抽奖 与单抽回归。
 运行: pytest test/test_lottery_bulk.py
 """
-import os
 import sys
 import sqlite3
 import unittest
@@ -24,8 +23,6 @@ from core.db.titles import TitlesManager
 from plugins import lottery as lottery_module
 from plugins.lottery import LotteryPlugin
 from test.helper import MockApiWrapper, make_group_message, make_private_message
-
-DB_PATH = "/tmp/test_lottery_bulk.db"
 
 
 class _Db:
@@ -68,9 +65,7 @@ def _node_text(node):
 
 class TestLotteryBulk(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
-        self.conn = sqlite3.connect(DB_PATH)
+        self.conn = sqlite3.connect(":memory:")
         init_schema(self.conn, self.conn.cursor())
         self.db = _Db(self.conn)
         self.today = datetime.now().strftime("%Y-%m-%d")

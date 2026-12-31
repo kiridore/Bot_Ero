@@ -7,6 +7,7 @@
 import os
 import sqlite3
 import tempfile
+from datetime import datetime
 from unittest.mock import patch
 
 # 必须在 import core.config / webapp 之前重定向 DB
@@ -54,9 +55,11 @@ BODY = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","
 
 with patch("webapp.forum.app.emit_event") as m_emit, patch("webapp.forum.app.retract_event") as m_retract:
     # —— 创建 ——
-    r = client.post("/api/forum/posts", headers=AH, json={
-        "type": "post", "title": "测试帖", "body_json": BODY, "tags": ["测试"],
-    })
+    with patch("core.db.forum.datetime") as clock:
+        clock.now.return_value = datetime(2020, 1, 1)
+        r = client.post("/api/forum/posts", headers=AH, json={
+            "type": "post", "title": "测试帖", "body_json": BODY, "tags": ["测试"],
+        })
     check("创建帖子 200", r.status_code == 200, r.text)
     pid = r.json().get("id")
     check("返回 id", isinstance(pid, int))
@@ -70,8 +73,6 @@ with patch("webapp.forum.app.emit_event") as m_emit, patch("webapp.forum.app.ret
     check("403 后未触发事件", m_emit.call_count == 1)
 
     # —— 作者编辑 ——
-    import time
-    time.sleep(1.1)  # 秒级时间戳：跨秒后再编辑，updated_at 断言才有效
     r = client.patch(f"/api/forum/posts/{pid}", headers=AH, json={
         "title": "测试帖改", "body_json": '{"type":"doc"}', "tags": ["测试2", "新tag"],
     })
@@ -87,7 +88,7 @@ with patch("webapp.forum.app.emit_event") as m_emit, patch("webapp.forum.app.ret
     check("GET 显示新标题", post.get("title") == "测试帖改")
     check("GET 显示新 tags", sorted(post.get("tags", [])) == ["新tag", "测试2"])
     check("GET 显示新正文", post.get("body_json") == '{"type":"doc"}')
-    check("updated_at 已刷新", post.get("updated_at") != post.get("created_at"))
+    check("updated_at 已刷新", post["updated_at"] > post["created_at"] == "2020-01-01 00:00:00")
 
     # —— tags 清空 ——
     r = client.patch(f"/api/forum/posts/{pid}", headers=AH, json={"tags": []})

@@ -25,105 +25,44 @@ def _sent_text(plugin) -> str:
 
 
 class TestDiceParse(unittest.TestCase):
-    def test_empty_rolls_d100(self):
-        v, d = parse("")
-        self.assertTrue(1 <= v <= 100)
+    def test_dice_ranges(self):
+        for expr, low, high in (
+            ("", 1, 100), ("2d6", 2, 12), ("d20", 1, 20), ("d20+5", 6, 25),
+            ("d20-2", -1, 18), ("d%", 1, 100), ("2#d10", 2, 20),
+        ):
+            with self.subTest(expr=expr):
+                value, _ = parse(expr)
+                self.assertTrue(low <= value <= high, value)
 
-    def test_simple(self):
-        v, d = parse("2d6")
-        self.assertTrue(2 <= v <= 12)
+    def test_invalid_or_coc_only_expressions(self):
+        for expr in ("b", "p2", "abc"):
+            with self.subTest(expr=expr), self.assertRaises(ValueError):
+                parse(expr)
 
-    def test_single_die(self):
-        v, d = parse("d20")
-        self.assertTrue(1 <= v <= 20)
+    def test_advantage_keywords(self):
+        for expr in ("d20优势", "d20劣势"):
+            with self.subTest(expr=expr):
+                value, detail = parse(expr)
+                self.assertTrue(1 <= value <= 20, value)
+                self.assertIn("|", detail)
 
-    def test_modifier(self):
-        v, d = parse("d20+5")
-        self.assertTrue(6 <= v <= 25)
-
-    def test_modifier_negative(self):
-        v, d = parse("d20-2")
-        self.assertTrue(-1 <= v <= 18)
-
-    def test_percentile(self):
-        v, d = parse("d%")
-        self.assertTrue(1 <= v <= 100)
-
-    def test_bonus_rejected_dnd(self):
-        with self.assertRaises(ValueError):
-            parse("b")
-
-    def test_penalty_rejected_dnd(self):
-        with self.assertRaises(ValueError):
-            parse("p2")
-
-    def test_advantage_keyword(self):
-        v, d = parse("d20优势")
-        self.assertTrue(1 <= v <= 20)
-        self.assertIn("|", d)
-
-    def test_disadvantage_keyword(self):
-        v, d = parse("d20劣势")
-        self.assertTrue(1 <= v <= 20)
-        self.assertIn("|", d)
-
-    def test_addition(self):
-        v, d = parse("10+5")
-        self.assertEqual(v, 15)
-
-    def test_multiplication(self):
-        v, d = parse("5+3*2")
-        self.assertEqual(v, 11)
-
-    def test_parens(self):
-        v, d = parse("(5+3)*2")
-        self.assertEqual(v, 16)
-
-    def test_multi_roll(self):
-        v, d = parse("2#d10")
-        self.assertTrue(2 <= v <= 20)
-
-    def test_invalid_expr_raises(self):
-        with self.assertRaises(ValueError):
-            parse("abc")
+    def test_arithmetic_precedence(self):
+        for expr, expected in (("10+5", 15), ("5+3*2", 11), ("(5+3)*2", 16)):
+            with self.subTest(expr=expr):
+                value, _ = parse(expr)
+                self.assertEqual(value, expected)
 
 
 class TestTrpgPluginMatch(unittest.TestCase):
-    def test_match_r(self):
-        ctx = make_group_message(".r 2d6")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
+    def test_dice_commands(self):
+        for msg in (".r 2d6", ".r", ".r d20 攻击检定", ".ra 70", ".rc 70", ".rh d20", ".rh"):
+            with self.subTest(msg=msg):
+                self.assertTrue(TrpgPlugin(make_group_message(msg)).match("message"))
 
-    def test_match_r_bare(self):
-        ctx = make_group_message(".r")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_match_r_with_reason(self):
-        ctx = make_group_message(".r d20 攻击检定")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_match_ra(self):
-        ctx = make_group_message(".ra 70")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_match_rc(self):
-        ctx = make_group_message(".rc 70")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_match_rh(self):
-        ctx = make_group_message(".rh d20")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_match_rh_bare(self):
-        ctx = make_group_message(".rh")
-        self.assertTrue(TrpgPlugin(ctx).match("message"))
-
-    def test_no_match_old_format(self):
-        ctx = make_group_message(".r3d6")
-        self.assertFalse(TrpgPlugin(ctx).match("message"))
-
-    def test_no_match_unknown(self):
-        ctx = make_group_message("hello")
-        self.assertFalse(TrpgPlugin(ctx).match("message"))
+    def test_ignore_old_format_and_unrelated_text(self):
+        for msg in (".r3d6", "hello"):
+            with self.subTest(msg=msg):
+                self.assertFalse(TrpgPlugin(make_group_message(msg)).match("message"))
 
 
 class TestTrpgPluginHandle(unittest.TestCase):
@@ -393,35 +332,17 @@ class TestCocCheckBonus(unittest.TestCase):
             plugin.handle()
         return _sent_text(plugin)
 
-    def test_attribute_bonus(self):
-        out = self._run(".ra 力量+3", self._card())
-        self.assertIn("[力量=60+3=63]", out)
-
-    def test_attribute_penalty(self):
-        out = self._run(".ra 力量-20", self._card())
-        self.assertIn("[力量=60-20=40]", out)
-
-    def test_skill_bonus(self):
-        out = self._run(".ra 侦察+10", self._card())
-        self.assertIn("[技能=35+10=45]", out)
-
-    def test_skill_bonus_with_space(self):
-        out = self._run(".ra 侦察 -10", self._card())
-        self.assertIn("[技能=35-10=25]", out)
-
-    def test_number_bonus(self):
-        out = self._run(".ra 60+3", self._card())
-        self.assertIn("[技能=60+3=63]", out)
-
-    def test_bonus_keeps_growth_mark_on_skill(self):
+    def test_skill_bonus_marks_growth(self):
         card = self._card()
         out = self._run(".ra 侦察+10", card)
+        self.assertIn("[技能=35+10=45]", out)
         self.assertIn("已标记技能成长", out)
         self.assertTrue(card["skills"]["侦察"]["check"])
 
     def test_attribute_bonus_has_no_growth_mark(self):
         card = self._card()
         out = self._run(".ra 力量+3", card)
+        self.assertIn("[力量=60+3=63]", out)
         self.assertNotIn("已标记技能成长", out)
         self.assertFalse(card["skills"]["侦察"].get("check"))
 
@@ -430,13 +351,16 @@ class TestCocCheckBonus(unittest.TestCase):
         self.assertIn("无法检定", out)
         self.assertIn("35-40=-5", out)
 
-    def test_roll_shorthand_with_bonus(self):
-        out = self._run(".r c60+10", self._card())
-        self.assertIn("[技能=60+10=70]", out)
-
-    def test_dark_roll_shorthand_with_bonus(self):
-        out = self._run(".rh c60+10", self._card())
-        self.assertIn("[技能=60+10=70]", out)
+    def test_check_modifiers(self):
+        for msg, expected in (
+            (".ra 力量-20", "[力量=60-20=40]"),
+            (".ra 侦察 -10", "[技能=35-10=25]"),
+            (".ra 60+3", "[技能=60+3=63]"),
+            (".r c60+10", "[技能=60+10=70]"),
+            (".rh c60+10", "[技能=60+10=70]"),
+        ):
+            with self.subTest(msg=msg):
+                self.assertIn(expected, self._run(msg, self._card()))
 
     def test_plain_forms_unchanged(self):
         self.assertIn("[力量=60]", self._run(".ra 力量", self._card()))

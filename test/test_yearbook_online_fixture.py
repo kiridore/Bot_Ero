@@ -134,9 +134,17 @@ def test_replace_resigns_only_allowed_files(fixture):
     fixture.replace(entry, b'export')
     assert read_gate(fixture.root).active is None
     fixture.apply('restore')
-    fixture.replace(media, b'question')
-    fixture.replace('souvenirs/public.json', [{'label': '纪念'}])
-    fixture.replace('questions/public.json', [{'kind': 'D01'}])
+    serial = read_gate(fixture.root).serial
+    fixture.replace_many({
+        media: b'question',
+        'souvenirs/public.json': [{'label': '纪念'}],
+        'questions/public.json': [{'kind': 'D01'}],
+    })
+    assert read_gate(fixture.root).serial == serial + 1
+    with pytest.raises(ValueError):
+        fixture.replace_many({media: b'changed', '../gate.json': b'x'})
+    assert (fixture.folder / media).read_bytes() == b'question'
+    assert read_gate(fixture.root).serial == serial + 1
     asset = '4' * 32
     raw = (fixture.folder / 'media' / fixture.originals[0].split('/')[-1]).read_bytes()
     fixture.replace('media/' + asset, raw)

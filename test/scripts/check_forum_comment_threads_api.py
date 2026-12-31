@@ -225,7 +225,7 @@ class _TimelineInProcess:
 
     @staticmethod
     def _call(method, url, **kw):
-        path = url.split("127.0.0.1:8765", 1)[-1]
+        path = url.removeprefix(_tlc.TIMELINE_URL)
         return client.request(method, path, json=kw.get("json"),
                               params=kw.get("params"), headers=kw.get("headers"))
 

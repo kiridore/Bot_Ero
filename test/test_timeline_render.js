@@ -132,10 +132,23 @@ function fireIO(el, isIntersecting) {
   return true;
 }
 
-// 捕获 interval（轮询 timer），不接管 setTimeout（防抖走真实等待）
+// 手动触发业务定时器，Promise 用一次事件循环排空。
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const timeouts = new Set();
+global.setTimeout = (fn, ms) => {
+  const timer = { fn, ms };
+  timeouts.add(timer);
+  return timer;
+};
+global.clearTimeout = timer => timeouts.delete(timer);
+function fireTimeout(ms) {
+  const timer = [...timeouts].find(t => t.ms === ms);
+  if (!timer) throw new Error(`没有注册 ${ms}ms 定时器`);
+  timeouts.delete(timer);
+  return timer.fn();
+}
+
 const intervals = [];
-const _setInterval = global.setInterval.bind(global);
-const _clearInterval = global.clearInterval.bind(global);
 global.setInterval = function (fn, ms) {
   const t = { fn, ms, cleared: false };
   intervals.push(t);
@@ -190,13 +203,15 @@ eval(tlSrc);
 
 let fail = 0;
 function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!ok) fail++; }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 模拟定时器不会保活 Node；只有走到末尾的判定才允许成功退出。
+process.exitCode = 1;
 (async () => {
   // 1. 未登录：模拟触底 → loadPage → 401 → 登录对话框 + 状态提示
-  await wait(50);
+  await flush();
   fireIO(els.sentinel, true); // 触发首屏加载（未登录 401）
-  await wait(500);
+  await flush();
+  fireTimeout(300);
   const dlg = bodyEl.children.find((c) => c.id === "loginDialog");
   check("未登录弹出登录对话框", dlg && dlg.open === true);
   check("未登录状态提示", els.tlStatus.textContent.includes("请先登录"));
@@ -208,7 +223,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 3. 登录后首屏渲染（unread 高亮 + 唯一 30s timer + topCursor=seq）
   timelineAuthed = true;
   await window.GalleryAuth.login("test-key");
-  await wait(100);
+  await flush();
   const frag = els.feed.children[0];
   check("登录后渲染卡片", Array.isArray(frag.children) && frag.children.length === 4);
   const [c1, c2, c3] = frag.children;
@@ -219,7 +234,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         intervals.length === 1 && intervals[0].ms === 30000 && intervals[0].cleared === false);
 
   // 3.5 渲染即已读：未读卡加载后经 300ms 防抖自动批量上报，已读卡不包含
-  await wait(400);
+  check("防抖前未发送已读回执", readRequests.length === 0);
+  await fireTimeout(300);
   check("渲染即自动上报未读卡", readRequests.length === 1
         && (readRequests[0].event_ids || []).includes("checkin:1"));
   check("已读卡不在回执中", (readRequests[0].event_ids || []).every((id) => id === "checkin:1"));
@@ -228,28 +244,28 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 4. 轮询 2 条新事件 → pill 出现，feed 与位置不变；再次轮询 0 → pill 隐藏
   pollResult = { count: 2 };
   intervals[0].fn();
-  await wait(80);
+  await flush();
   check("poll 带 after=topCursor", fetchedUrls.some((u) => u.includes("/api/timeline/poll?after=5")));
   check("pill 显示查看 2 条新事件", els.tlNewEvents.textContent === "查看 2 条新事件");
   check("pill 可见", !els.tlNewEvents.classList.contains("hidden"));
   check("轮询不改变 feed", els.feed.children.length === 1 && els.feed.children[0].children.length === 4);
   pollResult = { count: 0 };
   intervals[0].fn();
-  await wait(80);
+  await flush();
   check("无新事件时 pill 隐藏", els.tlNewEvents.classList.contains("hidden"));
 
   // 5. 普通 poll 失败保留现有 pill
   pollResult = { count: 3 };
   intervals[0].fn();
-  await wait(80);
+  await flush();
   pollFail = true;
   intervals[0].fn();
-  await wait(80);
+  await flush();
   check("poll 失败保留 pill", els.tlNewEvents.textContent === "查看 3 条新事件");
   pollFail = false;
   pollResult = { count: 0 };
   intervals[0].fn();
-  await wait(80);
+  await flush();
 
   // 6. 点击 pill：多页拉新、去重、一次 prepend、更新 topCursor、滚动定位
   readFail = true; // 本批新卡的渲染即上报将失败，供第 8 节验证失败保留与 pagehide 兜底
@@ -271,7 +287,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ];
   const urlCountBefore = fetchedUrls.filter((u) => u.includes("/api/timeline/new")).length;
   (els.tlNewEvents._listeners.click || []).forEach((fn) => fn());
-  await wait(150);
+  await flush();
   const newFrag = els.feed.children[0];
   check("新卡按新→旧一次 prepend", Array.isArray(newFrag.children) && newFrag.children.length === 2
         && newFrag.children[0].dataset.eventId === "checkin:new2"
@@ -301,18 +317,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   check("进入视口前保持高亮", c1.classList.contains("tl-unread") && !c1.classList.contains("tl-fading"));
   fireIO(c1, true); // 首次进入视口
   check("首次进入即停止观察（one-shot）", !ioInstances.some((i) => i.targets.has(c1)));
-  await wait(400); // 停留期内（< 800ms）
+  await fireTimeout(300); // 新卡回执失败，保留 pending；高亮仍在停留期。
   check("停留期内高亮未褪", c1.classList.contains("tl-unread") && !c1.classList.contains("tl-fading"));
-  await wait(500); // 累计 900ms ≥ 800ms 停留
+  fireTimeout(800);
   check("停留期满开始渐变", c1.classList.contains("tl-unread") && c1.classList.contains("tl-fading"));
-  await wait(1600); // 渐变 1500ms + 余量
+  fireTimeout(1500);
   check("渐变结束清理两类", !c1.classList.contains("tl-unread") && !c1.classList.contains("tl-fading"));
 
   // 8. 上报失败：pending 保留且视觉不受影响；pagehide 兜底重提
   readFail = false;
   const readCount1 = readRequests.length;
   (global.window._listeners.pagehide || []).forEach((fn) => fn());
-  await wait(50);
+  await flush();
   check("pagehide 兜底重提", readRequests.length === readCount1 + 1);
   const retriedIds = (readCount1 < readRequests.length && readRequests[readCount1].event_ids) || [];
   check("重提包含失败卡", retriedIds.includes("checkin:new1") && retriedIds.includes("checkin:new2"));
@@ -333,12 +349,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   newPages = [{ events: bigEvents, users: {}, next_after: null }];
   (els.tlNewEvents._listeners.click || []).forEach((fn) => fn());
-  await wait(150);
+  await flush();
   const bigFrag = els.feed.children[0];
   check("批量新卡一次 prepend", bigFrag.children.length === 120);
   const readCount2 = readRequests.length;
-  await wait(350); // 批次 1（100，含 pagehide 未清除的 new1/new2）
-  await wait(350); // 批次 2（22）
+  await fireTimeout(300); // 批次 1（100，含 pagehide 未清除的 new1/new2）
+  await fireTimeout(300); // 批次 2（22）
   const drainBatches = readRequests.slice(readCount2);
   const drainSizes = drainBatches.map((b) => (b.event_ids || []).length);
   check(">100 分批 drain 至清空",
@@ -351,13 +367,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 10. poll 401：停止 timer + 登录框；重新登录清空状态并只重建一个 timer
   poll401 = true;
   intervals[intervals.length - 1].fn();
-  await wait(80);
+  await flush();
   check("poll 401 停止轮询", intervals[intervals.length - 1].cleared === true);
   check("poll 401 弹出登录框", bodyEl.children.find((c) => c.id === "loginDialog").open === true);
   poll401 = false;
   const intervalsBefore = intervals.length;
   await window.GalleryAuth.login("test-key");
-  await wait(100);
+  await flush();
   check("重新登录只重建一个 timer",
         intervals.length === intervalsBefore + 1
         && intervals[intervals.length - 1].cleared === false

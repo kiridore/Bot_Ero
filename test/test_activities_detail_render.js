@@ -107,12 +107,12 @@ global.htmlToImage = {
 
 eval(fs.readFileSync("webapp/static/activities_detail.js", "utf8"));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const flush = () => new Promise(resolve => setImmediate(resolve));
 let fail = 0;
 function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!ok) fail++; }
 
 (async () => {
-  await wait(150);
+  await flush();
   const html = mainEl._html;
 
   // 1. 我的提交区块：内容 + 图片卡片 + 可更新徽章
@@ -155,7 +155,6 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
   document.getElementById("myContent").value = "我的最终作品";
   posts.length = 0;
   await els.submitBtn._listeners.click[0]();
-  await wait(50);
   const body = (posts[0] && posts[0].body && posts[0].body._d) || {};
   check("提交载荷含内容", body.content && body.content[0] === "我的最终作品");
   check("提交载荷追加新图", body.files && body.files.length === 1 && body.files[0].name === "new2.png");
@@ -165,29 +164,25 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
   meData = { member: { status: "pending", seq: 2, content: null, submitted_at: null, images: [] },
              can_submit: false, block_reason: "not_my_turn", block_text: "还未轮到你提交" };
   actData.members[0].status = "done";
-  loadDetail();
-  await wait(100);
+  await loadDetail();
   const html2 = mainEl._html;
   check("原因提示替代表单", html2.includes("还未轮到你提交") && !/id="submitBtn"/.test(html2));
 
   // 4. not_member → 两块隐藏；open 期非成员显示加入按钮并可点击
   meData = { member: null, can_submit: false, block_reason: "not_member", block_text: null };
-  loadDetail();
-  await wait(100);
+  await loadDetail();
   const html3 = mainEl._html;
   check("非成员隐藏提交区", !html3.includes("我的提交") && !html3.includes("提交作品"));
 
   // 5. open + 非成员 → 加入按钮接线 + 点击发 join 请求
   actData.status = "open";
-  loadDetail();
-  await wait(100);
+  await loadDetail();
   const htmlJoin = mainEl._html;
   check("报名中显示加入按钮", /id="joinBtn"/.test(htmlJoin) && htmlJoin.includes("加入活动"));
   const joinBtn = els.joinBtn;
   check("加入按钮接线", !!(joinBtn && joinBtn._listeners.click && joinBtn._listeners.click.length === 1));
   if (joinBtn && joinBtn._listeners.click) {
     await joinBtn._listeners.click[0]();
-    await wait(50);
     check("点击发送 join 请求", joins.length === 1 && joins[0].method === "POST");
     check("加入后按钮复位/禁用", joinBtn.disabled === true || els.joinBtn === joinBtn);
   }
@@ -199,8 +194,7 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
   actData.finished_at = "2026-09-03 12:00:00";
   actData.members[1] = { user_id: "444", nickname: "成员乙", seq: 2, status: "done",
     content: "乙的作品", images: [], submitted_at: "2026-09-02 11:00:00" };
-  loadDetail();
-  await wait(100);
+  await loadDetail();
   const html4 = mainEl._html;
   check("结束显示分享按钮", html4.includes("生成分享长图") && /id="shareBtn"/.test(html4));
   check("含全部作品块", html4.includes("乙的作品"));

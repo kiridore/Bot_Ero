@@ -108,17 +108,10 @@ class TestTrpgCharPlugin(unittest.TestCase):
         return p
 
     def test_match_command(self):
-        ctx = make_group_message("/跑团 角色")
-        self.assertTrue(TrpgCharPlugin(ctx).match("message"))
-        ctx2 = make_group_message("随便什么")
-        self.assertFalse(TrpgCharPlugin(ctx2).match("message"))
-
-    def test_old_command_no_longer_matches(self):
-        # 指令已迁到 /跑团 角色 下，旧 /角色 不再被任何插件处理
-        self.assertFalse(TrpgCharPlugin(make_group_message("/角色 查看")).match("message"))
-
-    def test_other_party_subcommand_not_matched(self):
-        self.assertFalse(TrpgCharPlugin(make_group_message("/跑团 准备")).match("message"))
+        self.assertTrue(TrpgCharPlugin(make_group_message("/跑团 角色")).match("message"))
+        for msg in ("随便什么", "/角色 查看", "/跑团 准备"):
+            with self.subTest(msg=msg):
+                self.assertFalse(TrpgCharPlugin(make_group_message(msg)).match("message"))
 
     def test_view_own_current(self):
         p = self._plugin("/跑团 角色 查看")
@@ -134,20 +127,12 @@ class TestTrpgCharPlugin(unittest.TestCase):
         self.assertIn("还没有角色卡", out)
         self.assertIn(WEB_TRPG_URL, out)
 
-    def test_create_redirects_to_web(self):
-        p = self._plugin("/跑团 角色 创建")
-        p.handle()
-        self.assertIn(WEB_TRPG_URL, _sent_text(p))
-
-    def test_edit_redirects_to_web(self):
-        p = self._plugin("/跑团 角色 编辑 hp 10")
-        p.handle()
-        self.assertIn(WEB_TRPG_URL, _sent_text(p))
-
-    def test_abandon_redirects_to_web(self):
-        p = self._plugin("/跑团 角色 放弃")
-        p.handle()
-        self.assertIn(WEB_TRPG_URL, _sent_text(p))
+    def test_card_changes_redirect_to_web(self):
+        for action in ("创建", "编辑 hp 10", "放弃"):
+            with self.subTest(action=action):
+                p = self._plugin("/跑团 角色 " + action)
+                p.handle()
+                self.assertIn(WEB_TRPG_URL, _sent_text(p))
 
     def test_list(self):
         p = self._plugin("/跑团 角色 列表")
@@ -206,67 +191,25 @@ class TestTrpgCharPlugin(unittest.TestCase):
 
 
 class TestDiceIntegration(unittest.TestCase):
-    def setUp(self):
-        self._store_patch = patch("core.character_store.get_current", return_value=_base_data())
-        self._store_patch.start()
-
-    def tearDown(self):
-        self._store_patch.stop()
-
-    def test_roll_with_attribute(self):
+    def test_rolls_use_current_character(self):
         from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".r 力量+2", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("力量+2", out)
 
-    def test_roll_with_skill(self):
-        from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".r 奥术", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("奥术", out)
-
-    def test_rc_attribute_check(self):
-        from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".rc 力量", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("力量检定", out)
-        self.assertIn("d20+2", out)
-
-    def test_rc_saving_throw(self):
-        from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".rc 体质 豁免", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("体质豁免", out)
-
-    def test_rc_advantage(self):
-        from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".rc 优势 力量", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("优势", out)
-
-    def test_rc_skill_alias(self):
-        from plugins.trpg_dice import TrpgPlugin
-        ctx = make_group_message(".rc 侦查", user_id=111, nickname="玩家A")
-        p = TrpgPlugin(ctx)
-        p.api = MockApiWrapper(ctx)
-        p.handle()
-        out = _sent_text(p)
-        self.assertIn("侦查检定", out)
+        for msg, expected in (
+            (".r 力量+2", ("力量+2",)),
+            (".r 奥术", ("奥术",)),
+            (".rc 力量", ("力量检定", "d20+2")),
+            (".rc 体质 豁免", ("体质豁免",)),
+            (".rc 优势 力量", ("优势",)),
+            (".rc 侦查", ("侦查检定",)),
+        ):
+            with self.subTest(msg=msg), patch("core.character_store.get_current", return_value=_base_data()):
+                ctx = make_group_message(msg, user_id=111, nickname="玩家A")
+                p = TrpgPlugin(ctx)
+                p.api = MockApiWrapper(ctx)
+                p.handle()
+                out = _sent_text(p)
+                for part in expected:
+                    self.assertIn(part, out)
 
 
 if __name__ == "__main__":

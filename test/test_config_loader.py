@@ -57,27 +57,27 @@ class TestLoad(unittest.TestCase):
                 _load(Path(tmp) / "none.yaml")
             self.assertIn("config.example.yaml", str(ctx.exception))
 
-    def test_missing_required_key_exits(self):
+    def test_invalid_config_fields_exit(self):
         from core.config import _load
+        base = yaml.safe_load(REQUIRED_MINIMAL)
         with tempfile.TemporaryDirectory() as tmp:
-            # 缺 bot.qq
-            bad = yaml.safe_load(REQUIRED_MINIMAL)
-            del bad["bot"]["qq"]
-            p = Path(tmp) / "config.yaml"
-            p.write_text(yaml.safe_dump(bad), encoding="utf-8")
-            with self.assertRaises(SystemExit) as ctx:
-                _load(p)
-            self.assertIn("bot.qq", str(ctx.exception))
-
-    def test_empty_required_value_exits(self):
-        from core.config import _load
-        with tempfile.TemporaryDirectory() as tmp:
-            bad = yaml.safe_load(REQUIRED_MINIMAL)
-            bad["auth"]["salt"] = ""
-            p = Path(tmp) / "config.yaml"
-            p.write_text(yaml.safe_dump(bad), encoding="utf-8")
-            with self.assertRaises(SystemExit):
-                _load(p)
+            for section, key, value in (
+                ("bot", "qq", None),
+                ("auth", "salt", ""),
+                ("bot", "default_group", None),  # 缺省 private 仍必填
+                ("bot", "edition", "saas"),
+            ):
+                field = f"{section}.{key}"
+                with self.subTest(field=field, value=value):
+                    fields = base[section].copy()
+                    if value is None:
+                        del fields[key]
+                    else:
+                        fields[key] = value
+                    path = _write(tmp, yaml.safe_dump({**base, section: fields}))
+                    with self.assertRaises(SystemExit) as ctx:
+                        _load(Path(path))
+                    self.assertIn(field, str(ctx.exception))
 
     def test_community_minimal_loads_without_web_side_keys(self):
         """社区形态：缺 default_group / onebot / timeline 不退出。"""
@@ -85,30 +85,6 @@ class TestLoad(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             data = _load(Path(_write(tmp, COMMUNITY_MINIMAL)))
             self.assertEqual(data["bot"]["edition"], "community")
-
-    def test_private_missing_default_group_exits(self):
-        """私有形态（缺省 edition）：default_group 仍必填。"""
-        from core.config import _load
-        with tempfile.TemporaryDirectory() as tmp:
-            bad = yaml.safe_load(REQUIRED_MINIMAL)
-            del bad["bot"]["default_group"]
-            p = Path(tmp) / "config.yaml"
-            p.write_text(yaml.safe_dump(bad), encoding="utf-8")
-            with self.assertRaises(SystemExit) as ctx:
-                _load(p)
-            self.assertIn("bot.default_group", str(ctx.exception))
-
-    def test_invalid_edition_exits(self):
-        """非法 edition 值启动即退出并提示可选值。"""
-        from core.config import _load
-        with tempfile.TemporaryDirectory() as tmp:
-            bad = yaml.safe_load(REQUIRED_MINIMAL)
-            bad["bot"]["edition"] = "saas"
-            p = Path(tmp) / "config.yaml"
-            p.write_text(yaml.safe_dump(bad), encoding="utf-8")
-            with self.assertRaises(SystemExit) as ctx:
-                _load(p)
-            self.assertIn("bot.edition", str(ctx.exception))
 
 
 class TestConstants(unittest.TestCase):

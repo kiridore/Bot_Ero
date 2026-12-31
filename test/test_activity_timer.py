@@ -1,31 +1,22 @@
 """测试活动心跳（超时跳过/截止结束）。
 运行: pytest test/test_activity_timer.py
 """
-import os
 import sys
-import sqlite3
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from core.db._base import init_schema
-from core.db.activity import ActivityManager
 from core.event import Event
 from plugins.activity import ActivityTimerPlugin
+from test.activity_fixture import ActivityPluginCase
 from test.helper import MockApiWrapper
-import core.context as context
 
-DB_PATH = "/tmp/test_activity_timer.db"
 GID = 296470819
-
-
-class _Db:
-    def __init__(self, conn):
-        self.activity = ActivityManager(conn)
 
 
 def _setup(db, type_):
@@ -45,24 +36,10 @@ def _setup(db, type_):
     return aid
 
 
-class TestTimer(unittest.TestCase):
+class TestTimer(ActivityPluginCase):
     def setUp(self):
-        for p in (DB_PATH, "/tmp/test_activity_archive_timer"):
-            if os.path.exists(p):
-                if os.path.isdir(p):
-                    import shutil; shutil.rmtree(p)
-                else:
-                    os.remove(p)
-        self.conn = sqlite3.connect(DB_PATH)
-        init_schema(self.conn, self.conn.cursor())
-        self.db = _Db(self.conn)
-        self._old_python_data_path = context.python_data_path
-        context.python_data_path = "/tmp/test_activity_archive_timer"
-        ActivityTimerPlugin._last_scan = {}
-
-    def tearDown(self):
-        context.python_data_path = self._old_python_data_path
-        self.conn.close()
+        super().setUp()
+        self.stack.enter_context(patch.object(ActivityTimerPlugin, "_last_scan", {}))
 
     def _plugin(self):
         raw = {"post_type": "meta", "meta_event_type": "heartbeat",
@@ -136,13 +113,6 @@ class TestTimer(unittest.TestCase):
         self._plugin().handle()
         self.assertEqual(self.db.activity.get_activity(aid)["status"], "open")
 
-    def _announce_texts(self, p) -> str:
-        return "".join(
-            seg["data"]["text"]
-            for a, c in p.api.api_calls if a == "send_group_msg"
-            for seg in c["message"] if seg["type"] == "text"
-        )
-
     def test_pre_deadline_notify_once(self):
         """截止前 24h 内 → 公告进度+未提交名单，且只提醒一次。"""
         aid = _setup(self.db, "match")
@@ -152,7 +122,7 @@ class TestTimer(unittest.TestCase):
                                        submitted_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         p = self._plugin()
         p.handle()
-        text = self._announce_texts(p)
+        text = self._group_announce_texts(p)
         self.assertIn("距截止还有", text)
         self.assertIn("1/2", text)          # 进度
         self.assertIn("B", text)            # 未提交名单
@@ -160,7 +130,7 @@ class TestTimer(unittest.TestCase):
         # 再次扫描不重复提醒
         p2 = self._plugin()
         p2.handle()
-        self.assertNotIn("距截止还有", self._announce_texts(p2))
+        self.assertNotIn("距截止还有", self._group_announce_texts(p2))
 
     def test_pre_deadline_no_notify_when_far(self):
         aid = _setup(self.db, "match")
@@ -168,7 +138,7 @@ class TestTimer(unittest.TestCase):
         self.db.activity.update_activity(aid, deadline=far)
         p = self._plugin()
         p.handle()
-        self.assertNotIn("距截止还有", self._announce_texts(p))
+        self.assertNotIn("距截止还有", self._group_announce_texts(p))
         self.assertEqual(self.db.activity.get_activity(aid)["pre_deadline_notified"], 0)
 
 

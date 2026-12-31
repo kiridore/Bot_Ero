@@ -1,9 +1,7 @@
 """测试活动私聊提交与流转。
 运行: pytest test/test_activity_submit.py
 """
-import os
 import sys
-import sqlite3
 import unittest
 from pathlib import Path
 
@@ -14,18 +12,11 @@ if str(PROJECT_ROOT) not in sys.path:
 import core.context as context
 from core import config
 from core.event import Event
-from core.db._base import init_schema
-from core.db.activity import ActivityManager
 from plugins.activity import ActivityPlugin
+from test.activity_fixture import ActivityPluginCase
 from test.helper import MockApiWrapper, make_private_message, make_group_message
 
-DB_PATH = "/tmp/test_activity_submit.db"
 GID = 296470819
-
-
-class _Db:
-    def __init__(self, conn):
-        self.activity = ActivityManager(conn)
 
 
 def _setup_activity(db, type_):
@@ -44,28 +35,7 @@ def _setup_activity(db, type_):
     return aid
 
 
-class TestSubmit(unittest.TestCase):
-    def setUp(self):
-        for p in (DB_PATH, "/tmp/test_activity_archive_submit"):
-            if os.path.exists(p):
-                if os.path.isdir(p):
-                    import shutil; shutil.rmtree(p)
-                else:
-                    os.remove(p)
-        self.conn = sqlite3.connect(DB_PATH)
-        init_schema(self.conn, self.conn.cursor())
-        self.db = _Db(self.conn)
-        self._old_python_data_path = context.python_data_path
-        # 归档路径隔离：archive.py 运行时读 core.config.ACTIVITY_ROOT，打桩到本测试临时目录
-        self._old_activity_root = config.ACTIVITY_ROOT
-        config.ACTIVITY_ROOT = Path("/tmp/test_activity_archive_submit")
-        context.python_data_path = "/tmp/test_activity_archive_submit"
-
-    def tearDown(self):
-        context.python_data_path = self._old_python_data_path
-        config.ACTIVITY_ROOT = self._old_activity_root
-        self.conn.close()
-
+class TestSubmit(ActivityPluginCase):
     def _submit(self, user_id, text_body="", arg=""):
         full = f"/提交 {arg}".strip() + (f" {text_body}" if text_body else "")
         raw = make_private_message("", user_id=user_id)
@@ -83,13 +53,6 @@ class TestSubmit(unittest.TestCase):
         plugin.api = MockApiWrapper(raw)
         plugin.dbmanager = self.db
         return plugin
-
-    def _group_announce_texts(self, plugin) -> str:
-        return "".join(
-            seg["data"]["text"]
-            for a, c in plugin.api.api_calls if a == "send_group_msg"
-            for seg in c["message"] if seg["type"] == "text"
-        )
 
     def test_relay_flow(self):
         aid = _setup_activity(self.db, "relay")
@@ -112,16 +75,13 @@ class TestSubmit(unittest.TestCase):
         """
         from unittest.mock import patch
         aid = _setup_activity(self.db, "relay")
-        old_llonebot = context.llonebot_data_path
-        context.llonebot_data_path = "/tmp/test_onebot_data"  # 与归档根不同，验证双路径换根
-        try:
+        # 模拟 OneBot 侧路径，与本地临时归档根不同。
+        with patch.object(context, "llonebot_data_path", "/tmp/test_onebot_data"):
             p = self._submit(100, "带图的第一章")
             p.bot_event.raw["message"].append({"type": "image", "data": {"file": "abc123.jpg"}})
             p.api.get_image_url = lambda f: "http://example.com/abc123.jpg"
             with patch("core.utils.download_image", return_value=(True, "下载成功")):
                 p.handle()
-        finally:
-            context.llonebot_data_path = old_llonebot
         fwd = [c for a, c in p.api.api_calls if a == "send_private_msg"]
         self.assertTrue(any(c["user_id"] == 200 for c in fwd), "应转发作品给下一位")
         imgs = [seg for c in fwd if c["user_id"] == 200
@@ -194,8 +154,7 @@ class TestSubmit(unittest.TestCase):
             self._submit(uid, content).handle()
         act = self.db.activity.get_activity(aid)
         self.assertEqual(act["status"], "finished")
-        d = f"/tmp/test_activity_archive_submit/{aid}"
-        self.assertTrue(os.path.isfile(f"{d}/relay.md"))
+        self.assertTrue((config.ACTIVITY_ROOT / str(aid) / "relay.md").is_file())
 
     def test_submit_match_stays_running(self):
         """匹配全员提交：不自动结束（可反复覆盖修改），等待截止/手动结束。"""
@@ -204,8 +163,7 @@ class TestSubmit(unittest.TestCase):
             self._submit(uid, content).handle()
         act = self.db.activity.get_activity(aid)
         self.assertEqual(act["status"], "running")
-        d = f"/tmp/test_activity_archive_submit/{aid}"
-        self.assertFalse(os.path.exists(d), "全员提交后不应归档")
+        self.assertFalse((config.ACTIVITY_ROOT / str(aid)).exists(), "全员提交后不应归档")
 
     def test_match_all_submitted_no_forward(self):
         """环 A→B→C→A 全员提交：活动保持进行，全程无私聊转发。"""

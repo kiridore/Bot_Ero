@@ -33,14 +33,12 @@ def check(f):
     assert available['current'] is None and all(not c['count'] for c in available['available'])
     get(http, CURRENT, 401, None)
     get(http, CURRENT + '?user_id=' + AUTHOR, 422, OTHER)
-    for key, raw in ctx.facts['question_assets'].items():
-        f.replace('questions/media/' + key, raw)
+    f.replace_many({'questions/media/' + key: raw for key, raw in ctx.facts['question_assets'].items()})
     public = banks['*']
     text = next(q for q in public if q['variant'] == 'text')
     f.replace('questions/public.json', [dict(text, variant='action')])
     get(http, CURRENT, 503)
-    f.replace('questions/public.json', public)
-    f.replace('questions/' + f.people[AUTHOR] + '.json', banks['70101'])
+    f.replace_many({'questions/public.json': public, 'questions/' + f.people[AUTHOR] + '.json': banks['70101']})
     counts = get(http, CURRENT).json()['available']
     assert len(counts) == 6 and all(row['count'] >= 20 for row in counts)
     assert not get(http, CURRENT, 200, OTHER).json()['available'][-1]['count']

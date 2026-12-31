@@ -115,12 +115,12 @@ global.alert = () => {};
 
 eval(fs.readFileSync("webapp/static/profile.js", "utf8"));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const flush = () => new Promise(resolve => setImmediate(resolve));
 let fail = 0;
 function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!ok) fail++; }
 
 (async () => {
-  await wait(150); // refreshMe → loadProfile → renderProfile
+  await flush(); // refreshMe → loadProfile → renderProfile
 
   // 1. tab 渲染与默认隐藏
   const tabBtns = document.querySelectorAll(".profile-tabs button");
@@ -132,7 +132,7 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
 
   // 2. 切换 tab：加载历史并渲染行
   switchTab("redeem");
-  await wait(80);
+  await flush();
   check("切换后面板可见", !panel.classList.contains("hidden"));
   check("历史已请求", historyCalls.length === 1);
   const rows = document.getElementById("redeemHistory").children;
@@ -148,7 +148,7 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
   const result = document.getElementById("redeemResult");
   input.value = "test-code-test";
   await submitRedeem();
-  await wait(80);
+  await flush();
   check("POST 携带原始输入", redeemPosts.length === 1 && redeemPosts[0].code === "test-code-test");
   check("成功反馈行内展示", result.textContent.includes("测试员") && result.classList.contains("ok"));
   check("成功后刷新历史", historyCalls.length === 2);
@@ -157,14 +157,12 @@ function check(name, ok) { console.log(`${ok ? "ok" : "FAIL"} - ${name}`); if (!
   redeemResponse = { ok: false, status: 400, json: async () => ({ detail: "你已使用过该兑换码" }) };
   input.value = "TEST-CODE-TEST";
   await submitRedeem();
-  await wait(50);
   check("失败展示 detail", result.textContent === "你已使用过该兑换码" && result.classList.contains("error"));
 
   // 5. 空输入本地提示，不发请求
   const postsBefore = redeemPosts.length;
   input.value = "  ";
   await submitRedeem();
-  await wait(30);
   check("空输入不发请求", redeemPosts.length === postsBefore && result.textContent === "请输入兑换码");
 
   process.exit(fail ? 1 : 0);
