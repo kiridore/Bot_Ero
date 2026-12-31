@@ -58,6 +58,7 @@ global.window.addEventListener = function (type, fn) {
   (l[type] = l[type] || []).push(fn);
 };
 global.document = {
+  addEventListener() {},
   createElement: (t) => makeEl(t),
   createDocumentFragment: () => makeEl("fragment"),
   getElementById: (id) => els[id] || null,
@@ -69,7 +70,7 @@ global.localStorage = (() => { let m = {}; return {
   getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); },
   removeItem: (k) => { delete m[k]; }, }; })();
 
-["feed", "sentinel", "tlStatus", "feedEmpty", "tlNav", "authArea", "tlNewEvents"].forEach((id) => {
+["feed", "sentinel", "tlStatus", "feedEmpty", "tlNav", "authArea", "tlNewEvents", "tlYearbookBanner", "tlYearbook"].forEach((id) => {
   els[id] = makeEl("div");
   els[id].id = id;
 });
@@ -160,6 +161,10 @@ async function fakeFetch(url, opts) {
   const u = String(url);
   const method = (opts && opts.method) || "GET";
   fetchedUrls.push(u);
+  if (u === "/api/yearbook/2026/edition") {
+    return { ok: true, headers: new Headers({"X-Yearbook-Entry": "1"}),
+      json: async () => ({ revision: "a".repeat(32), chapters: ["00"] }) };
+  }
   if (u === "/api/nav") {
     return { ok: true, status: 200, json: async () => entriesPayload };
   }
@@ -198,6 +203,7 @@ global.fetch = fakeFetch;
 const authSrc = fs.readFileSync("core/web/static/auth.js", "utf8");
 eval(authSrc);
 global.GalleryAuth = window.GalleryAuth; // eval 作用域隔离，供 timeline.js 的裸引用解析
+window.fetch = fakeFetch;
 const tlSrc = fs.readFileSync("webapp/static/timeline.js", "utf8");
 eval(tlSrc);
 
@@ -226,6 +232,7 @@ process.exitCode = 1;
   await flush();
   const frag = els.feed.children[0];
   check("登录后渲染卡片", Array.isArray(frag.children) && frag.children.length === 4);
+  check("首屏展示年度总结横幅", els.tlYearbookBanner.hidden === false);
   const [c1, c2, c3] = frag.children;
   check("未读卡有 tl-unread", c1.classList.contains("tl-unread"));
   check("已读卡无 tl-unread", !c2.classList.contains("tl-unread") && !c3.classList.contains("tl-unread"));
@@ -296,6 +303,7 @@ process.exitCode = 1;
         els.feed.children.length === 2 && els.feed.children[1].children.length === 4);
   check("点击后 pill 隐藏", els.tlNewEvents.classList.contains("hidden"));
   check("新卡滚动定位", els.feed.firstElementChild._scrolled === true);
+  check("插入新卡不隐藏横幅", els.tlYearbookBanner.hidden === false);
   check("多页拉取次数", fetchedUrls.filter((u) => u.includes("/api/timeline/new")).length
         === urlCountBefore + 2);
 
@@ -381,6 +389,7 @@ process.exitCode = 1;
   check("重登后 pill 清空隐藏", els.tlNewEvents.classList.contains("hidden"));
   const reFrag = els.feed.children[0];
   check("重登后首屏重渲染", reFrag && reFrag.children.length === 4);
+  check("重登清空列表后横幅仍显示", els.tlYearbookBanner.hidden === false);
 
   // 11. 原有渲染契约回归
   const [r1] = reFrag.children;

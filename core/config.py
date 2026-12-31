@@ -15,7 +15,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # 当前版本（单一来源，随 CHANGELOG.md 同步更新）
-BOTERO_VERSION = "2.11.0"
+BOTERO_VERSION = "2.12.0"
 
 CONFIG_PATH = Path(os.environ.get("BOTERO_CONFIG") or PROJECT_ROOT / "config.yaml")
 
@@ -120,7 +120,7 @@ ACTIVITY_ROOT = _path("activity", PROJECT_ROOT / "server_data" / "activity_archi
 FORUM_IMAGES_ROOT = _path("forum_images", PROJECT_ROOT / "server_data" / "forum_images")
 DONATE_DIR = _path("donate", PROJECT_ROOT / "server_data" / "donate")
 
-# online 只控制首页展示；无入口直链由部署命令在生效记录内显式授权。
+# 旧 online 键不再生效；全体登录可读与首页横幅由快捷部署授权。
 _yearbook = _sec("yearbook")
 _yearbook_root = _paths.get("yearbook")
 _test_user = str(_yearbook.get("test_user")) if isinstance(_yearbook, dict) else ""

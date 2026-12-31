@@ -93,23 +93,6 @@
   background: var(--gold);
 }
 
-#tlYearbook:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  margin-top: 10px;
-  padding: 4px 18px;
-  border-radius: 3px;
-  background: var(--accent-ink);
-  color: var(--paper-card);
-  font: bold 15px var(--serif);
-  letter-spacing: .08em;
-  text-decoration: none;
-}
-#tlYearbook::after { content: "→"; }
-#tlYearbook:hover { text-decoration: underline; text-underline-offset: 4px; }
-
 .tl-layout {
   display: grid;
   grid-template-columns: 275px minmax(0, 1fr);
@@ -235,6 +218,22 @@
 .tl-sentinel {
   font-size: 13px;
   color: var(--ink-soft);
+}
+
+#tlYearbookBanner {
+  margin: 12px 0 0;
+  padding: 9px 10px;
+  background: var(--accent-soft);
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.6;
+}
+#tlYearbook {
+  color: var(--accent-ink);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: .2em;
 }
 
 .tl-feed { display: flex; flex-direction: column; }
@@ -464,6 +463,8 @@
   }
   .tl-head { padding-bottom: 10px; gap: 9px; }
   .tl-head h1 { font-size: 20px; }
+  #tlYearbookBanner { margin-top: 0; padding-block: 4px; }
+  #tlYearbookBanner:not([hidden]) + .tl-new-events { margin-top: 6px; }
   .tl-item { padding: 17px 0; }
   .tl-item-head { margin-bottom: 12px; }
   .tl-time { font-size: 11px; }

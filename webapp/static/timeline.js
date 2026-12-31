@@ -501,7 +501,8 @@
   }
 
   // 专题不占常驻分区。先于 auth.js 取原生 fetch，旧探测的 401 不得清掉新登录。
-  const yearbook = document.getElementById("tlYearbook");
+  const yearbook = document.getElementById("tlYearbookBanner");
+  const yearbookLink = document.getElementById("tlYearbook");
   const editionFetch = window.fetch?.bind(window);
   let probe;
   async function checkEdition(enter = false) {
@@ -519,8 +520,9 @@
       });
       const book = res.ok && !res.redirected && res.headers.get("X-Yearbook-Entry") === "1" && await res.json();
       if (signal.aborted || document.hidden || token !== GalleryAuth.token()) return;
-      yearbook.hidden = !book || !/^[a-f0-9]{32}$/.test(book.revision) || !book.chapters?.includes("00");
-      if (enter && !yearbook.hidden) location.assign(yearbook.href);
+      yearbook.hidden = !book || !/^[a-f0-9]{32}$/.test(book.revision) ||
+        !Array.isArray(book.chapters) || !book.chapters.includes("00");
+      if (enter && !yearbook.hidden) location.assign(yearbookLink.href);
     } catch {
       if (!signal.aborted) yearbook.hidden = true;
     }
@@ -554,7 +556,7 @@
     initObserver();
     if (!yearbook) return;
     checkEdition();
-    yearbook.addEventListener("click", e => {
+    yearbookLink.addEventListener("click", e => {
       e.preventDefault();
       checkEdition(true);
     });

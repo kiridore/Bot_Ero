@@ -361,6 +361,7 @@ def check_quick(fixture, source):
         assert not (inbox.parent / 'outside').exists()
         pack()
         get(http, PAGE, 404)
+        assert 'X-Yearbook-Entry' not in get(http, EDITION, 404).headers
         refused()  # 未知摘要
         assert not (root / 'gate.json').exists()
         with patch.object(deploy, 'PACKAGE_SHA256', digest(archive)):
@@ -378,7 +379,11 @@ def check_quick(fixture, source):
             gate = root / 'gate.json'
             before = gate.read_bytes()
             archive.rename(nested)
-            assert deploy.deploy() == state and gate.read_bytes() == before
+            with patch.object(sys, 'argv', ['deploy_yearbook.py']), redirect_stdout(StringIO()) as output:
+                deploy.main()
+            assert '首页时间线将显示年度总结横幅' in output.getvalue()
+            assert '首页时间线的「年度总结」，或直达 /yearbook/2026' in output.getvalue()
+            assert cli('status') == state and gate.read_bytes() == before
             installed = root / 'releases' / state['active'] / 'stats.json'
             raw = installed.read_bytes()
             installed.write_bytes(raw + b'!')
@@ -388,16 +393,19 @@ def check_quick(fixture, source):
             check_public_origin(http)
             for uid in (READER, AUTHOR, OTHER):
                 get(http, PAGE, 200, uid)
-                assert 'X-Yearbook-Entry' not in get(http, EDITION, 200, uid).headers
+                assert get(http, EDITION, 200, uid).headers['X-Yearbook-Entry'] == '1'
                 assert get(http, API + '/me', 200, uid).json()['nickname'] == ('' if uid == READER else '小舟')
                 for path in (STATS, fixture.originals[0], API + '/wall', API + '/challenges/current', API + '/souvenirs'):
                     get(http, path, 200, uid)
             for path in (PAGE, EDITION, fixture.originals[0]):
-                get(http, path, 302 if path == PAGE else 401, None)
+                assert 'X-Yearbook-Entry' not in get(http, path, 302 if path == PAGE else 401, None).headers
             with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
                 get(http, PAGE, 200, OTHER)
+                with patch.object(config, 'YEARBOOK_DIRECT_ALLOWED', False):
+                    assert 'X-Yearbook-Entry' not in get(http, EDITION, 200, AUTHOR).headers
             with patch.object(config, 'YEARBOOK_GROUP_ID', '42'):
                 get(http, PAGE, 503)
+                assert 'X-Yearbook-Entry' not in get(http, EDITION, 503).headers
             with patch.object(config, 'YEARBOOK_GROUP_ID', GROUP):
                 write_json(gate, {k: v for k, v in read(gate).items() if k != 'direct'})
                 with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
@@ -424,7 +432,8 @@ def check_quick(fixture, source):
             refused()
             assert gate.read_bytes() == before
             get(http, PAGE, 404)
-    print('ok: 无配置快捷部署、同版复验、登录直链、隐藏入口、拒绝错误来源、异常归档和停供后重放')
+            assert 'X-Yearbook-Entry' not in get(http, EDITION, 404).headers
+    print('ok: 无配置快捷部署、同版复验、登录直链与首页入口、拒绝错误来源、异常归档和停供后重放')
 
 
 def check_online(fixture, work):
@@ -466,7 +475,7 @@ def check_online(fixture, work):
         assert http.get('/api/nav', headers=auth(OTHER)).status_code == 200
     get(http, PAGE, 404)
     print('ok: 单账号直链、无入口、跨号读写隔离和取消测试')
-    # 正式站任何账号都不发首页展示许可；以下复验、换版与封存演练用预览语境让全体账号可读。
+    # 以下复验、换版与封存演练用专用回环预览让全体账号可读并展示首页入口。
     config.YEARBOOK_TEST_USER = AUTHOR
     app.state.yearbook_preview = True
     state = cli('status')

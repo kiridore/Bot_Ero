@@ -15,6 +15,7 @@ const chapters = ['00', '02', 'A01', 'A02', 'A03', 'A04', 'A07', 'A08', 'A10', '
 const payload = {revision, chapters, notice: '新修订版', cutoff_ms: Date.parse('2026-12-29T17:26:34+08:00')};
 const chapter = key => ({key, revision, title: key, blocks: []});
 const json = obj => ({ok: true, status: 200, json: async () => obj});
+const edition = (book = payload) => ({...json(book), headers: new Headers({'X-Yearbook-Entry': '1'})});
 const error = status => ({ok: false, status});
 const bytes = Buffer.from('synthetic');
 const hash = createHash('sha256').update(bytes).digest('hex');
@@ -114,7 +115,7 @@ function browser(home = false, intercept) {
     s.calls.push({path, url, options});
     const res = s.intercept?.(path, options);
     if (res) return res;
-    if (path === 'edition') return {...json(payload), headers: new Headers({'X-Yearbook-Entry': '1'})};
+    if (path === 'edition') return edition();
     if (path.startsWith('chapters/')) return json(chapter(path.split('/')[1]));
     if (path.startsWith('entries/')) return json(chapter('T05'));
     if (path === 'me') return json({revision, nickname: window.GalleryAuth.token(), pages: report.map(chapter)});
@@ -141,7 +142,7 @@ function browser(home = false, intercept) {
   const auth = window.GalleryAuth;
   auth.renderAuth = () => {};
   auth.save({token: 'one'});
-  s.switchTo = token => { auth.save({token}); window.emit('storage'); };
+  s.switchTo = token => { auth.save({token}); window.emit('storage', {key: 'botero_gallery_session'}); };
   s.hidden = state => { document.hidden = state; document.emit('visibilitychange'); };
   if (!home) {
     const views = window.YearbookViews;
@@ -161,36 +162,70 @@ function browser(home = false, intercept) {
 }
 
 (async () => {
-  const unlisted = browser(true, () => ({...json(payload), headers: new Headers()}));
-  await tick();
-  assert.equal(unlisted.nodes.tlYearbook.hidden, true);
-  unlisted.nodes.tlYearbook.click(); await tick();
-  assert.equal(unlisted.nodes.tlYearbook.hidden, true);
-  assert.notEqual(unlisted.navigation, '/yearbook/2026');
-  assert.equal(unlisted.login, 0);
+  const html = read('webapp/static/timeline.html');
+  const banner = html.match(/<header class="tl-head">[^]*?<\/header>\s*([^]*?)\s*<button [^>]*id="tlNewEvents"[^>]*>[^]*?<\/button>\s*<div [^>]*id="feed"/);
+  assert.equal(banner?.[1], '<p id="tlYearbookBanner" hidden>🎉小埃<a id="tlYearbook" href="/yearbook/2026">年度总结</a>出炉啦~来看看吧~</p>');
+  assert.equal(html.match(/href="\/yearbook\/2026"/g).length, 1);
+  assert.equal(read('webapp/timeline/entries.json').includes('yearbook'), false);
+
+  for (const response of [{...json(payload), headers: new Headers()}, edition({...payload, revision: 'bad'}),
+    edition({...payload, chapters: ['02']}), edition({...payload, chapters: '00'})]) {
+    const unlisted = browser(true, () => response);
+    await tick();
+    assert.equal(unlisted.nodes.tlYearbookBanner.hidden, true);
+    unlisted.nodes.tlYearbook.click(); await tick();
+    assert.equal(unlisted.nodes.tlYearbookBanner.hidden, true);
+    assert.equal(unlisted.navigation, undefined);
+    assert.equal(unlisted.login, 0);
+  }
 
   const home = browser(true);
+  const {tlYearbookBanner, tlYearbook} = home.nodes;
+  assert.equal(new URL(tlYearbook.href, 'https://littlero.tech/').href, 'https://littlero.tech/yearbook/2026');
   await tick();
-  assert.equal(home.nodes.tlYearbook.hidden, false);
+  assert.equal(tlYearbookBanner.hidden, false);
+  assert.equal(tlYearbook.hidden, false);
   assert.deepEqual(home.calls.map(c => c.path), ['edition']);
-  assert.equal(read('webapp/timeline/entries.json').includes('yearbook'), false);
-  home.nodes.tlYearbook.click(); await tick();
+  home.intercept = () => error(404);
+  assert.equal(tlYearbook.dispatchEvent(new Event('click', {cancelable: true})), false);
+  await tick();
+  assert.equal(tlYearbookBanner.hidden, true);
+  assert.equal(home.navigation, undefined);
+  assert.equal(home.login, 0);
+  home.hidden(true); home.intercept = null; home.hidden(false); await tick();
+  assert.equal(tlYearbookBanner.hidden, false);
+  tlYearbook.click(); await tick();
   assert.equal(home.navigation, '/yearbook/2026');
   home.hidden(true);
-  assert.equal(home.nodes.tlYearbook.hidden, true);
+  assert.equal(tlYearbookBanner.hidden, true);
   home.intercept = () => error(404);
   home.hidden(false); await tick();
-  assert.equal(home.nodes.tlYearbook.hidden, true);
+  assert.equal(tlYearbookBanner.hidden, true);
   assert.equal(home.login, 0);
+
   let stale;
   const absent = browser(true, () => new Promise(resolve => { stale = resolve; }));
-  assert.equal(absent.nodes.tlYearbook.hidden, true);
+  assert.equal(absent.nodes.tlYearbookBanner.hidden, true);
   absent.hidden(true); absent.intercept = () => error(503); absent.hidden(false);
-  stale(json(payload)); await tick();
-  assert.equal(absent.nodes.tlYearbook.hidden, true);
+  await tick();
+  stale(edition()); await tick();
+  assert.equal(absent.nodes.tlYearbookBanner.hidden, true);
   assert.equal(absent.login, 0);
-  assert.match(read('webapp/static/timeline.html'), /<header class="masthead"[^>]*>[^]*id="tlYearbook"[^>]* hidden>[^]*<\/header>\s*<div class="tl-layout">/);
-  console.log('OK 报头只取版次、点击复核、停供后无入口且不改导航');
+
+  let staleClick;
+  const switched = browser(true);
+  await tick();
+  switched.intercept = () => new Promise(resolve => { staleClick = resolve; });
+  switched.nodes.tlYearbook.click();
+  switched.intercept = () => error(404);
+  switched.switchTo('two'); await tick();
+  assert.equal(switched.calls.at(-1).options.headers.Authorization, 'Bearer two');
+  assert.equal(switched.nodes.tlYearbookBanner.hidden, true);
+  staleClick(edition()); await tick();
+  assert.equal(switched.nodes.tlYearbookBanner.hidden, true);
+  assert.equal(switched.navigation, undefined);
+  assert.equal(switched.login, 0);
+  console.log('OK 时间线仅四字链接、版次许可和点击复核，停供或换号后迟到结果无效');
 
   for (const [end, note] of [['2026-02-14T16:00:01Z', '2 月截至 15 日 00:00:01，未满整月。'],
     ['2026-02-28T15:59:59Z', '']]) {

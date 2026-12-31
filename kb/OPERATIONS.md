@@ -8,7 +8,7 @@
 
 ### 2026 年报 R1
 
-按[部署手册](../docs/yearbook-deployment.md)上传原内容包，运行 `python scripts/deploy_yearbook.py`。快捷版只提供登录直链，不加网页入口。上传文件、更新代码本身不会启用。若反代使年报能读却无法留言、答题，按[公开来源设置](../docs/yearbook-deployment.md#反向代理下的留言和挑战)配置 `yearbook.public_origin` 并重启 Web，不重复安装 R1。
+按[部署手册](../docs/yearbook-deployment.md)上传原内容包，运行 `python scripts/deploy_yearbook.py`。快捷部署后，所有社区登录用户可从首页「时间线」下的「年度总结」或原直链进入。已快捷启用 R1 的站点更新至 2.12.0 并重启 Web 即显示横幅，无需重装。仅上传文件或更新代码不会启用未开放的年报；单账号测试、停供时不显示横幅。若反代使年报能读却无法留言、答题，按[公开来源设置](../docs/yearbook-deployment.md#反向代理下的留言和挑战)配置 `yearbook.public_origin` 并重启 Web，不重复安装 R1。
 
 ### 裸机 Python 部署
 

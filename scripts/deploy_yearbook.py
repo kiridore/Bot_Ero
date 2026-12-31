@@ -1,4 +1,4 @@
-"""一键安装 2026 R1：所有社区登录用户可通过直链阅读，不显示首页入口。"""
+"""一键安装 2026 R1：所有社区登录用户可从首页时间线或直链进入。"""
 import argparse
 import hashlib
 import os
@@ -79,7 +79,7 @@ def deploy() -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
-    print("正在核验 R1。成功后所有社区登录用户均可通过直链阅读，首页不显示入口。", flush=True)
+    print("正在核验 R1。成功后所有社区登录用户均可阅读，首页时间线将显示年度总结横幅。", flush=True)
     try:
         deploy()
     except Refused as exc:
@@ -87,7 +87,7 @@ def main():
     except (OSError, EOFError, tarfile.TarError, sqlite3.Error, ValueError, KeyError, TypeError,
             RecursionError, HTTPException):
         parser.exit(1, "部署未完成，请核对空间、权限、内容包与 manage_yearbook.py status；不要手改控制记录。\n")
-    print("R1 已核验并启用。所有社区登录用户可直达 /yearbook/2026，首页无入口。")
+    print("R1 已核验并启用。登录后可点击首页时间线的「年度总结」，或直达 /yearbook/2026。")
     print("如刚更新了程序，请重启 botero-web 使新版代码生效。")
 
 

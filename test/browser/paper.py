@@ -80,6 +80,7 @@ ARCHIVE = dict(ACT, id=9, title='星芒节之夜', status='finished', finished_a
                members=[dict(MEMBER, status='done', content='冬夜', images=[THUMB])])
 WEEK = dict(week_key='2026-12-14', issue=12, start='2026-12-14', end='2026-12-21', total_messages=1132, total_chars=23010)
 
+EDITION = dict(revision='a' * 32, chapters=['00'])
 API = {
     'auth/me': ME, 'nav': NAV,
     'timeline': dict(events=[dict(id='event1', seq=1, actor=ME, received_at=WHEN, title='完成了今日打卡',
@@ -169,6 +170,8 @@ def respond(route: Route):
     if url.hostname == 'paper.test':
         if path in PAGES:
             return route.fulfill(path=STATIC / (PAGES[path][0] + '.html'))
+        if path == '/api/yearbook/2026/edition':
+            return route.fulfill(json=EDITION, headers={'X-Yearbook-Entry': '1'})
         if path.startswith('/api/') and path[5:] in API:
             return route.fulfill(json=API[path[5:]])
         if route.request.url.removeprefix(ORIGIN) in MEDIA or path == '/donate/media/sample.svg':
@@ -384,11 +387,57 @@ def settle(page):
     }''')
 
 
+def yearbook_banner(browser, shots):
+    for theme in ('', 'dark', 'mono'):
+        page = new_page(browser, theme, reduce=True)
+        page.clock.install()
+        visit(page, '/')
+        banner = page.locator('#tlYearbookBanner')
+        link = banner.get_by_role('link', name='年度总结', exact=True)
+        link.wait_for()
+        assert banner.inner_text() == '🎉小埃年度总结出炉啦~来看看吧~'
+        assert link.evaluate("a => getComputedStyle(a).textDecorationLine") == 'underline'
+        for width, height in ((1440, 900), (390, 844), (320, 640)):
+            page.set_viewport_size(dict(width=width, height=height))
+            rect = banner.bounding_box()
+            head = page.locator('.tl-head').bounding_box()
+            assert rect['x'] == head['x'] and rect['width'] == head['width']
+            assert head['y'] + head['height'] <= rect['y']
+            assert rect['y'] + rect['height'] <= page.locator('.tl-item').first.bounding_box()['y']
+            assert page.evaluate('document.documentElement.scrollWidth') <= width
+            snapshot(page, shots, f'banner-{width}-{theme or "paper"}')
+        page.set_viewport_size(dict(width=390, height=844))
+        page.route('**/api/timeline/poll*', lambda route: route.fulfill(json={'count': 1}))
+        page.clock.fast_forward(31_000)
+        pill = page.locator('#tlNewEvents')
+        pill.wait_for()
+        bar, button = banner.bounding_box(), pill.bounding_box()
+        y = page.locator('.tl-item').first.bounding_box()['y']
+        assert bar['y'] + bar['height'] <= button['y']
+        assert button['y'] + button['height'] <= y <= 720, y
+        snapshot(page, shots, f'banner-poll-{theme or "paper"}')
+        banner.click(position=dict(x=6, y=10))
+        assert page.url == ORIGIN + '/'
+        link.focus()
+        page.keyboard.press('Shift+Tab')
+        page.keyboard.press('Tab')
+        assert link.evaluate("a => a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none'")
+        page.route(ORIGIN + '/yearbook/2026', lambda route: route.fulfill(body='ok'))
+        link.press('Enter')
+        page.wait_for_url(ORIGIN + '/yearbook/2026')
+        page.route('**/api/yearbook/2026/edition', lambda route: route.fulfill(json=EDITION))
+        visit(page, '/')
+        assert banner.is_hidden() and banner.bounding_box() is None
+        page.close()
+
+
 def core(browser, shots):
+    yearbook_banner(browser, shots)
     page = new_page(browser)
     assert len(NAV) == 12
     for run in range(3):
         visit(page, '/')
+        page.locator('#tlYearbookBanner').wait_for()
         settle(page)
         names = page.locator('#tlNav .tl-nav-name:visible')
         assert names.all_text_contents() == [e['name'] for e in NAV]

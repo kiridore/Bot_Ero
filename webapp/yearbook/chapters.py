@@ -5,6 +5,7 @@ from typing import Literal, cast
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import TypeAdapter
 
+from core import config
 from core.database_manager import DbManager
 from core.title_defs import TITLE_DEFS
 from core.yearbook_format import ASSET, LEGACY_PROLOGUE, REPORT, STORED
@@ -60,9 +61,10 @@ def edition(request: Request, response: Response, reader: Reader, revision: Revi
         result = _edition(book)
         notice, _ = publication(book)
         result.notice = "\n".join(filter(None, (result.notice, notice)))
-        if not book.gate.direct and request.app.state.yearbook_preview:
-            response.headers["X-Yearbook-Entry"] = "1"
-        return result
+    show_entry = config.YEARBOOK_DIRECT_ALLOWED if book.gate.direct else request.app.state.yearbook_preview
+    if show_entry:
+        response.headers["X-Yearbook-Entry"] = "1"
+    return result
 
 
 @router.get("/chapters/{chapter}", operation_id="yearbookChapter", response_model=Chapter)
