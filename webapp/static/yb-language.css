@@ -20,7 +20,6 @@
 }
 :is(.yb-language-page,.yb-language-entry) :focus-visible { outline: 3px solid var(--gold); outline-offset: -2px; }
 :is(.yb-language-page,.yb-language-entry) button:hover { background: var(--accent-soft); }
-.yb-language-kicker { font: 600 15px/1.6 var(--sans); color: var(--accent-ink); }
 .yb-language-intro { font: 500 clamp(18px, 1.7vw, 22px)/1.65 var(--serif); }
 .yb-language-note { font-size: 15px; color: var(--ink-soft); max-width: 52em; }
 .yb-language-page .yb-language-intro + .yb-language-note:not(:empty) { margin-top: 8px; }

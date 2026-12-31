@@ -56,13 +56,6 @@
   filter: none;
 }
 :root[data-theme="mono"] .yb-cover-view img { filter: none; }
-.yb-cover-mark {
-  display: flex;
-  align-items: center;
-  color: var(--seal);
-  font: 600 15px var(--song);
-  letter-spacing: .25em;
-}
 
 /* 精装封面 */
 .yb-cover-scene {
@@ -99,7 +92,6 @@
   color: #153e34;
   letter-spacing: .025em;
 }
-.yb-cover-invite p { font-size: clamp(16px, 1.35cqw, 20px); line-height: 1.85; letter-spacing: .035em; color: #4b584c; }
 .yb-cover-invite .yb-cover-actions { margin-top: 1.2svh; }
 .yb-cover-invite .yb-cover-start { min-width: 8.4em; }
 .yb-cover-book {
@@ -343,7 +335,7 @@
 .yb-cover-theme > button {
   padding: 0;
   min-height: max(56px,8svh);
-  width: calc(100% - 86px);
+  width: calc(100% - 56px);
   font: 600 clamp(18px,1.8cqw,26px)/1.45 var(--song);
   text-align: left;
 }
@@ -353,7 +345,7 @@
 .yb-cover-contents summary::-webkit-details-marker { display: none; }
 .yb-cover-contents summary::after { content: "＋"; }
 .yb-cover-contents details[open] summary::after { content: "−"; }
-.yb-cover-theme summary { position: absolute; top: 0; right: 0; min-height: max(56px,8svh); font-size: 15px; }
+.yb-cover-theme summary { position: absolute; top: 0; right: 0; width: 56px; min-height: max(56px,8svh); justify-content: center; font-size: 20px; }
 .yb-cover-contents details[open] { background: #32584409; }
 .yb-cover-contents details button { display: block; width: 100%; padding-inline: 1.2em; text-align: left; font-size: 16px; }
 .yb-cover-contents details button:hover { color: var(--seal); }
@@ -377,7 +369,7 @@
   .yb-cover-scene::before, .yb-cover-end::before { height: min(24svh, 55vw); background-position: 96% bottom; }
   .yb-cover-book { width: min(63cqw, var(--height) * .38); justify-self: center; transform: rotate(-4deg); }
   .yb-cover-invite { justify-items: center; gap: clamp(10px, 2.4svh, 24px); }
-  .yb-cover-invite p, .yb-cover-directory .yb-cover-poem,
+  .yb-cover-directory .yb-cover-poem,
   .yb-cover-spread > .yb-cover-poem::before { display: none; }
   .yb-cover-invite h2 { font-size: clamp(20px, 5.9cqw, 36px); white-space: normal; text-align: center; }
   .yb-cover-invite .yb-cover-actions { margin: 0; }
@@ -397,7 +389,6 @@
   .yb-cover-book { justify-self: end; width: calc(var(--height) * .48); }
   .yb-cover-invite { justify-items: start; }
   .yb-cover-invite h2 { font-size: clamp(24px, 4vw, 36px); white-space: pre-line; text-align: left; }
-  .yb-cover-invite p { display: none; }
   .yb-cover-invite .yb-cover-actions { gap: 8px; font-size: 14px; }
   .yb-cover-scene::before, .yb-cover-end::before { height: min(25vw, 50svh); background-position: right bottom; }
 }

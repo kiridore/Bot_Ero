@@ -12,7 +12,7 @@
 .yb-awards-page :is(h2, h3) { font-family: var(--serif); line-height: 1.45; }
 .yb-awards-page h2 { font: 600 var(--yb-title)/1.3 var(--serif); }
 .yb-awards-page h3 { font-size: clamp(18px, 2.3vw, 22px); }
-.yb-awards-page .yb-awards-part, .yb-awards-page .yb-awards-mark {
+.yb-awards-page .yb-awards-mark {
   color: var(--accent-ink);
   font: 600 15px/1.6 var(--sans);
   margin-bottom: 10px;

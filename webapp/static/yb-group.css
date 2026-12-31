@@ -28,18 +28,19 @@
 .yb-group-head, .yb-group-readout, .yb-group-names, .yb-group-tabs, .yb-group-legend { display: flex; align-items: center; gap: .35em 1.2em; flex-wrap: wrap; }
 .yb-group-head { justify-content: space-between; }
 .yb-group-book > .yb-group-head { margin-bottom: clamp(20px, 2.5vw, 34px); }
-.yb-group-kicker { font: 600 clamp(15px, 1.3vw, 19px) var(--serif); letter-spacing: .14em; color: var(--red); }
+.yb-group-book > .yb-group-head h2 { font-size: clamp(25px, 3.3vw, 48px); }
 .yb-group-tabs { gap: 2px; font-size: 15px; background: var(--tint); border-radius: var(--yb-radius); }
 .yb-group-tabs button { padding-inline: 1em; }
 .yb-group-tabs [aria-pressed=true], .yb-group-names [aria-pressed=true] { background: var(--accent-ink); color: var(--paper-card); font-weight: 600; }
 .yb-group-book button[aria-pressed=true]:focus-visible { outline-color: var(--red); }
 .yb-group-book button.yb-group-link { padding-inline: 0; text-decoration: underline; text-underline-offset: .3em; }
-.yb-group-hero { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(43%); gap: 3vw; align-items: center; margin-bottom: clamp(28px, 4vh, 48px); }
-.yb-group-hero .yb-group-readout { display: block; }
-.yb-group-hero p { margin-top: .65em; font-size: clamp(16px, 1.45vw, 21px); text-wrap: pretty; }
-.yb-group-giant { font: normal clamp(48px, 6.7vw, 100px)/1.1 var(--serif); letter-spacing: -.035em; color: var(--accent-ink); text-align: right; }
-.yb-group-giant span { display: block; font: 500 16px/1.5 var(--serif); letter-spacing: .1em; margin-top: .55em; }
+.yb-group-hero, .yb-group-volume { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5em 1.5em; }
+.yb-group-hero:not(:empty) { margin-bottom: clamp(22px, 3vh, 36px); }
+.yb-group-hero p { color: var(--ink-soft); font-size: clamp(16px, 1.4vw, 21px); }
+.yb-group-giant, .yb-group-volume .yb-group-number { font: 500 clamp(44px, 7.5vw, 104px)/1.12 var(--serif); letter-spacing: -.035em; color: var(--accent-ink); }
+.yb-group-giant span, .yb-group-number span { font: 500 17px var(--serif); margin-left: .55em; white-space: nowrap; }
 .yb-group-main > .yb-group-readout { padding-top: 1em; border-top: 1px solid var(--rule); justify-content: space-between; }
+.yb-group-main > .yb-group-readout .yb-group-head { justify-content: start; gap: .35em 1em; }
 .yb-group-main > .yb-group-readout strong, .yb-group-calendar ~ .yb-group-readout strong { font: 600 1.35em var(--serif); color: var(--red); }
 .yb-group-table { margin-top: .6em; }
 .yb-group-scroll { max-width: 100%; overflow: auto; overscroll-behavior-inline: contain; }
@@ -105,11 +106,11 @@
 .yb-group-stack [data-dim=true] { opacity: .15; }
 .yb-group-compare[data-dim=true] { color: var(--ink-soft); }
 .yb-group-acts, .yb-group-pair, .yb-group-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 5%; }
-.yb-group-acts > section:first-child { grid-column: 1/-1; border: 0; margin-top: 0; padding-top: 0; }
-.yb-group-number { font: 500 clamp(26px, 2.65vw, 40px)/1.45 var(--serif); color: var(--accent-ink); margin-bottom: .3em; }
-.yb-group-acts > section:first-child .yb-group-number { font-size: clamp(52px, 8vw, 110px); line-height: 1.15; letter-spacing: -.035em; margin-bottom: .18em; }
-.yb-group-number span { font: 500 16px var(--serif); letter-spacing: .08em; margin-left: .65em; }
-.yb-group-acts p + p { margin-top: .5em; }
+.yb-group-volume { grid-column: 1/-1; }
+.yb-group-volume p:not(.yb-group-note) { font: 500 clamp(18px, 1.65vw, 25px)/1.55 var(--serif); }
+.yb-group-number { font: 500 clamp(26px, 2.65vw, 40px)/1.45 var(--serif); color: var(--accent-ink); }
+.yb-group-acts .yb-group-figure p { margin-top: .5em; }
+.yb-group-page > .yb-group-figure:first-child { border: 0; margin-top: 0; padding-top: 0; }
 /* 同组条形共用数值列，数字长短不改变比例尺。 */
 .yb-group-strip { display: grid; grid-template-columns: 4.5em minmax(0,1fr) 6.5em; align-items: center; gap: .7em; padding: .45em 0; font-size: 15px; }
 .yb-group-cards .yb-group-strip { grid-template-columns: 2.5em minmax(0,1fr) 45%; }
@@ -121,11 +122,6 @@
 .yb-group-book .yb-group-answer { font: 600 clamp(24px, 2.5vw, 38px)/1.45 var(--serif); color: var(--accent-ink); margin: .4em 0; text-wrap: pretty; }
 .yb-group-moment { font-variant-numeric: tabular-nums; margin-block: .5em; }
 .yb-group-moment button { margin-left: .65em; }
-@media (min-width: 741px) {
-  .yb-group-acts > section:first-child { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 2em; }
-  .yb-group-acts > section:first-child .yb-group-number { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
-  .yb-group-acts > section:first-child h3 { font-size: var(--yb-title); }
-}
 @media (hover: hover) {
   .yb-group-tabs button[aria-pressed=false]:hover, .yb-group-names button[aria-pressed=false]:hover { background-color: var(--tint); }
   .yb-group-plot button:enabled:hover i, .yb-group-tile:enabled:hover { filter: brightness(1.14); }
@@ -137,13 +133,10 @@
 @media (max-width: 740px) {
   .yb-group-book > .yb-group-head { gap: 10px; margin-bottom: 18px; }
   .yb-group-book > header button { font-size: 14px; padding-inline: .65em; }
-  .yb-group-kicker { letter-spacing: .06em; }
-  .yb-group-hero { display: block; margin-bottom: 22px; }
+  .yb-group-volume, .yb-group-hero { gap: .5em 1em; }
+  .yb-group-giant, .yb-group-volume .yb-group-number { font-size: clamp(40px, 12.5vw, 64px); }
   .yb-group-acts p { text-wrap: pretty; }
   .yb-group-figure > .yb-group-head { column-gap: 8px; }
-  .yb-group-hero p { margin-top: .55em; }
-  .yb-group-giant { text-align: left; margin-top: 16px; display: flex; align-items: baseline; gap: 8px 4vw; font-size: clamp(44px,13vw,64px); flex-wrap: wrap; }
-  .yb-group-giant span { margin-top: 0; letter-spacing: .04em; font-size: 15px; }
   .yb-group-main .yb-group-tabs { width: 100%; font-size: clamp(14px, 3.8vw, 16px); gap: 0; }
   .yb-group-main .yb-group-tabs button { flex: auto; padding-inline: 0; }
   .yb-group-plot { height: max(140px, 22svh); margin: 35px 0 3em; }
@@ -163,7 +156,6 @@
   .yb-group-figure > .yb-group-matrix { grid-template-columns: 20px repeat(var(--cols), minmax(0, 1fr)); font-size: 12px; gap: 1px; }
   .yb-group-acts, .yb-group-pair, .yb-group-cards { grid-template-columns: minmax(0,1fr); }
   .yb-group-readout { gap: .45em .8em; }
-  .yb-group-main > .yb-group-readout .yb-group-head { justify-content: flex-start; }
 }
 @media (max-width: 370px) {
   .yb-group-book > header button { padding-inline: .4em; }

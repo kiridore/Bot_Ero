@@ -17,7 +17,7 @@
     const page = el('div', prefix + 'page');
     const head = el('header', prefix + 'head');
     const state = el('span', prefix + 'stamp');
-    head.append(el('h2', '', '群友年度留言墙'), state);
+    head.append(el('h2', '', '留言墙'), state);
     const note = el('p', prefix + 'note');
     const layout = el('div', prefix + 'layout');
     const desk = el('div', prefix + 'desk');
@@ -88,7 +88,7 @@
       file.accept = 'image/jpeg,image/png,image/webp';
       file.hidden = true;
       const attach = el('div', prefix + 'field');
-      attach.append(file, button(mine?.image ? '更换配图' : '选择配图（可选）', () => file.click()),
+      attach.append(file, button(mine?.image ? '更换配图' : '添加配图（可选）', () => file.click()),
         el('small', '', '限一张静态图（JPEG、PNG 或 WebP），不超过 5 MiB 和 1,600 万像素。'));
       const selection = el('div', prefix + 'selection');
       const consent = el('input');
@@ -190,8 +190,8 @@
         }
         state.textContent = result.sealed ? '已封存' : '征集中';
         note.textContent = result.sealed
-          ? '留言已封存，只能阅读。群体离线收藏版的下载情况见「纪念品」。'
-          : '每人可以留一条。登录后大家都能看到。封存前可以修改或删除。';
+          ? '现在只能阅读。离线收藏版请到「纪念品」查看。'
+          : '每人一条，所有登录用户可见。封存前可修改或删除。';
         if (!paging || result.sealed) showDesk(result);
         current = result;
         const title = showFeed(result);

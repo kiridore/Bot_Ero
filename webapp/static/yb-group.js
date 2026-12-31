@@ -122,20 +122,17 @@
     const [books, pages, chars] = blocks.books.items[0].values;
     const acts = el('div', 'acts');
     page.append(acts);
-    const scenes = [
-      [blocks.volume, fmt(total), '条消息', `${fmt(speakers)} 位发言者，${active} 天有消息。`],
-      [blocks.reading, duration(seconds * 1000), '', seconds >= 60 ? `折合约 ${fmt(seconds)} 秒。` : ''],
-      [blocks.books, fmt(books), '册', `文字共 ${fmt(chars)} 字，约 ${fmt(pages)} 页。`]
-    ];
-    scenes.forEach(([block, big, unit, description], i) => {
-      const scene = section(acts, `0${i+1}　${block.title}`);
-      const number = ui.stat('div', prefix + 'number', big);
-      number.append(el('span', '', unit));
-      scene.append(number);
-      if (description) scene.append(ui.stat('p', '', description));
-      scene.append(note(block.note));
-    });
-    const mix = section(page, '04　' + blocks.mix.title, blocks.mix.note);
+    const volume = el('div', 'volume');
+    const totalLine = ui.stat('div', prefix + 'number', fmt(total));
+    totalLine.append(el('span', '', '条消息'));
+    volume.append(totalLine, ui.stat('p', '', `${fmt(speakers)} 人发言 · ${active} 天有消息`), note(blocks.volume.note));
+    acts.append(volume);
+    const reading = section(acts, '从头读完约需');
+    reading.append(ui.stat('div', prefix + 'number', duration(seconds * 1000)), note(blocks.reading.note));
+    const printed = section(acts, '印成书约有');
+    printed.append(ui.stat('div', prefix + 'number', `${fmt(books)} 册`),
+      ui.stat('p', '', `${fmt(chars)} 字 · 约 ${fmt(pages)} 页`), note(blocks.books.note));
+    const mix = section(page, '消息构成', blocks.mix.note);
     const groups = el('div', 'pair');
     for (const [key, unit] of [['messages', '条'], ['elements', '次']]) {
       const list = el('div', 'strips');
@@ -157,8 +154,7 @@
   function pulse(page, blocks, ui, state, animate) {
     const [total, days, people] = blocks.summary.items[0].values;
     const months = Array.from({length: 12}, (_, i) => blocks.months.items.find(m => monthOf(m) === i + 1));
-    const hero = el('div', 'hero'), words = live(), giant = el('div', 'giant');
-    hero.append(words, giant);
+    const hero = el('div', 'hero'), giant = el('div', 'giant');
     const header = el('div', 'head');
     const area = el('div', 'monthly'), detail = live();
     const main = el('section', 'main');
@@ -174,26 +170,30 @@
     let plot;
     function draw() {
       const i = state.metric, best = peak(), v = best[0]?.values[i];
-      const questions = ['哪个月最热闹？', '按日均算，哪个月的消息最多？', '哪个月发言的人最多？', '哪个月人均发消息最多？', '哪个月的消息量环比最高？'];
       const names = best.map(m => monthOf(m) + ' 月').join('、');
-      const tie = best.length > 1;
-      const phrases = [tie ? '各有' : '有', '平均每天有', tie ? '各有' : '有', '平均每人发了', '消息量环比为'];
-      const caption = !total ? '这段时间没有发言记录。'
+      const peaks = ['最热闹', '日均消息最多', '发言人数最多', '人均消息最多', '消息量环比最高'];
+      state.heading.textContent = !total ? '这段时间没有发言记录。'
         : v == null ? '没有足够的记录来算环比。'
-        : `${names}${tie ? '并列最高，' : ''}${phrases[i]} ${fmt(v)} ${i === 2 ? '位发言者' : i === 4 ? '%' : '条消息'}。`;
-      words.replaceChildren(el('h2', '', questions[i]), el('p', '', caption));
-      const overall = [total, total/days, people, people ? total/people : null, v][i];
-      giant.replaceChildren(ui.stat('bdi', '', overall == null ? '—' : fmt(overall) + (i === 4 ? '%' : '')));
-      giant.append(el('span', '', ['消息总数 · 条', '日均消息 · 条', '发言人数 · 人', '人均消息 · 条', '最高月环比'][i]));
+        : names + (best.length > 1 ? '并列第一' : peaks[i]);
+      hero.replaceChildren();
+      if (total && v != null) {
+        giant.replaceChildren(ui.stat('bdi', '', (i === 4 && v > 0 ? '+' : '') + fmt(v)), el('span', '', units[i]));
+        hero.append(giant);
+        if (i !== 4) {
+          const overall = [total, days ? total/days : null, people, people ? total/people : null][i];
+          const label = ['合计', '日均', '共有', '人均'][i];
+          hero.append(ui.stat('p', '', `统计期${label} ${overall == null ? '—' : fmt(overall)} ${i === 2 ? '人发言' : '条'}`));
+        }
+      }
       const values = months.map(m => m?.values[i] ?? null);
       plot = barPlot(ui, values, selectedMonth(), j => `${j+1} 月 · ${value(values[j], i)}`, chooseMonth);
       area.replaceChildren(plot);
       animate(plot, 'month-' + i);
     }
-    header.append(tabs(ui, labels, state.metric, i => { state.metric = i; draw(); }), note('点月份看详情'));
+    header.append(tabs(ui, labels, state.metric, i => { state.metric = i; draw(); }));
     draw();
     const monthTable = el('details', 'table');
-    monthTable.append(el('summary', '', '查看每月数据和计算方法'));
+    monthTable.append(el('summary', '', '每月数据与计算方法'));
     const table = el('table'), row = el('tr');
     for (const label of ['月份', ...labels, '统计天数']) row.append(el('th', '', label));
     table.append(row);
@@ -209,7 +209,7 @@
     scroll.append(table);
     monthTable.append(scroll, note('日均按统计范围内的自然日算，人均按当月发言人数算。环比是消息量比上月增减的百分比。上月没有消息或不在统计范围内，就用「—」表示。'));
     main.append(monthTable);
-    const calendar = section(page, '群聊日历', '一格一天。点一下，看看那天几点最热闹。');
+    const calendar = section(page, '群聊日历');
     const controls = el('div', 'head');
     legend(controls);
     const picker = el('input');
@@ -237,12 +237,12 @@
       grid.append(month);
     }
     heatKeys(grid, 7);
-    calendar.append(controls, grid, note('每月从 1 日往右看。空框表示这一天不在统计范围内。'));
+    calendar.append(controls, grid, note('每月从 1 日起，空框不在统计范围内。'));
     const daily = live(), density = el('div', 'density');
     calendar.append(daily, density);
-    const members = section(page, '这一年，谁在说话？', '默认显示发消息最多的十位，其余归在「其他」。点名字高亮，再点取消，可以同时选几位。');
+    const members = section(page, '每个人的发言量', '默认列出发言最多的十人，其余合为「其他」。可同时选中多人对比。');
     const highlight = comparisons(members, blocks.people.items, months, ui, state, chooseMonth, selectedMonth);
-    const trend = section(page, '每个月有多少人发过消息？', '每人每月只算一次，不看谁在线、谁刚入群。');
+    const trend = section(page, '每月发言人数', '每人每月只算一次，不代表在线或新入群人数。');
     const counts = months.map(m => m?.values[2] ?? null);
     const trendPlot = barPlot(ui, counts, selectedMonth(), i => `${i+1} 月 · ${value(counts[i], 2)}`, chooseMonth);
     const trendNote = live();
@@ -262,7 +262,8 @@
       trendNote.textContent = `${i+1} 月 · ${counts[i]} 人` + (before == null ? '' : change === 0 ? '，与上月相同' : `，比上月${change > 0 ? '多' : '少'} ${Math.abs(change)} 人`);
       highlight();
       const text = el('div', 'head');
-      text.append(el('strong', '', `${i+1} 月`), ui.stat('span', '', `${fmt(m.values[0])} 条消息　日均 ${fmt(m.values[1])} 条　${m.values[2]} 位发言者`),
+      text.append(el('strong', '', `${i+1} 月`), ui.stat('span', '', `${fmt(m.values[0])} 条消息`),
+        ui.stat('span', '', `日均 ${fmt(m.values[1])} 条`), ui.stat('span', '', `${m.values[2]} 人发言`),
         ui.stat('p', prefix + 'note', `人均 ${m.values[3] == null ? '—' : fmt(m.values[3]) + ' 条'} · 环比 ${value(m.values[4], 4)} · ${m.values[5]} 天`));
       detail.replaceChildren(text);
       const first = blocks.clips.items.find(c => monthOf(c) === i + 1);
@@ -406,8 +407,7 @@
   function rhythm(page, blocks, ui, state, animate) {
     const hours = blocks.hours.items[0].values, high = Math.max(...hours);
     const peaks = hours.flatMap((v, i) => v === high ? [pad(i)] : []);
-    const head = high ? `${peaks.join(' 点、')} 点${peaks.length > 1 ? '的消息数并列第一' : '最热闹'}。` : '这段时间没有发言记录。';
-    page.append(el('h2', '', head));
+    state.heading.textContent = high ? `${peaks.join(' 点、')} 点${peaks.length > 1 ? '的消息数并列第一' : '最热闹'}` : '这段时间没有发言记录。';
     function hourChart(target, counts, key) {
       const initial = counts.indexOf(Math.max(...counts)), report = live();
       const describe = i => `${pad(i)}:00–${pad(i)}:59　${fmt(counts[i])} 条`;
@@ -419,9 +419,9 @@
       target.append(plot, report);
       animate(plot, key);
     }
-    const hourly = section(page, '一天的二十四格', '按北京时间统计。点一格，看这个钟点一共发了多少条消息。');
+    const hourly = section(page, '每小时消息量 · 北京时间');
     hourChart(hourly, hours, 'hours');
-    const week = section(page, '同一个钟点，星期几最热闹？');
+    const week = section(page, '一周里的每个钟点');
     legend(week);
     const matrix = el('div', 'matrix'), reportDay = live();
     matrix.style.setProperty('--cols', 24);
@@ -441,7 +441,7 @@
     heatKeys(matrix, 24);
     week.append(matrix, reportDay);
     const [nights, median, mean] = blocks.quiet.items[0].values;
-    const quiet = section(page, '夜深了，群里能安静多久？', '每晚 22:00 到次日 11:00，找出群里连续没消息的最长一段时间。这不代表谁睡了多久。');
+    const quiet = section(page, '夜里最长的安静时段', '每晚 22:00 至次日 11:00 连续无消息的最长时段，不代表睡眠时间。');
     if (nights) quiet.append(ui.stat('p', prefix + 'answer', `中位数 ${duration(median)}`),
       ui.stat('p', prefix + 'note', `${nights} 个夜晚 · 平均约 ${duration(Math.round(mean / 1000) * 1000)}`));
     else quiet.append(note('夜间记录不足，算不出时长。'));
@@ -451,12 +451,12 @@
     hourChart(morning, early, 'morning');
   }
 
-  function records(page, blocks, ui) {
-    page.append(el('h2', '', '这段时间的群聊纪录'));
+  function records(page, blocks, ui, state) {
+    state.heading.textContent = '群聊纪录';
     const cards = el('div', 'cards');
     page.append(cards);
-    Object.values(blocks).forEach((block, i) => {
-      const card = section(cards, pad(i+1) + '　' + block.title);
+    Object.values(blocks).forEach(block => {
+      const card = section(cards, block.title);
       const [winner] = block.items;
       if (!winner) {
         card.append(el('p', 'answer', '没有符合条件的记录'), note(block.note));
@@ -486,10 +486,11 @@
         ties.ontoggle = () => { if (ties.open && offset === 1) appendPage(); };
         card.append(ties);
       }
-      card.append(note(block.note));
-      if (second != null) {
+      if (second == null) {
+        card.append(note(block.note));
+      } else {
         const compare = el('details');
-        compare.append(el('summary', '', '同口径对比'));
+        compare.append(el('summary', '', '统计口径与对比'), note(block.note));
         for (const n of [best, second]) {
           const line = el('div', 'strip', n === best ? '纪录' : '次位');
           const bar = el('i');
@@ -505,7 +506,7 @@
   const renderers = {A01: overview, A02: pulse, A03: rhythm, A04: records};
   function mount(root, data, ui) {
     const book = el('div', 'book'), top = el('header', 'head'), page = el('div', 'page');
-    const state = {metric: 0, minute: false}, seen = new Set();
+    const state = {metric: 0, minute: false, heading: el('h2', '', data.key === 'A01' ? '群聊总览' : data.title)}, seen = new Set();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const observer = !reduced.matches && 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) {
@@ -532,7 +533,8 @@
       renderers[data.key](page, blocks, ui, state, animate);
     }
     const scope = tabs(ui, ['仅群友', '含小埃'], 0, render);
-    top.append(el('div', 'kicker', data.title), scope);
+    top.append(state.heading, scope);
+    if (data.key === 'A02') state.heading.setAttribute('aria-live', 'polite');
     const foot = note(data.note);
     book.append(top, page, foot);
     root.append(book);

@@ -42,6 +42,11 @@ class Element extends EventTarget {
   set textContent(value) { this.replaceChildren(String(value)); }
   get textContent() { return this.children.map(c => c.textContent ?? c).join(''); }
   get childElementCount() { return this.children.length; }
+  get firstChild() { return this.children[0]; }
+  querySelector(selector) {
+    assert.equal(selector, '[aria-pressed=true]');
+    return this.find(e => e['aria-pressed'] === 'true');
+  }
   append(...items) { this.children.push(...items); }
   appendChild(item) { this.append(item); }
   replaceChildren(...items) { this.children = items; }
@@ -257,9 +262,38 @@ function browser(home = false, intercept) {
   m.get('继续 · 文化篇 →').click(); await tick();
   const partial = '12 月截至 29 日 17:26:34，未满整月。';
   assert.equal(m.textContent.split(partial).length, 2, '只有月榜时也要标一次截止时间');
-  // 单独挂载真实 A03，不替换上面导航测试用的 A01、A02、A04 视图。
+  // 独立挂载数据页，不替换上面的导航替身。
   const group = {matchMedia: s.window.matchMedia}, clock = new Element('section');
   vm.runInNewContext(read('webapp/static/yb-group.js'), {window: group, document: s.document});
+  const overview = new Element('section'), monthly = new Element('section');
+  const block = (key, items = [], note = '') => ({key: 'members-' + key, items, note, title: key});
+  group.YearbookViews.A01(overview, {...chapter('A01'), blocks: [
+    block('volume', [{values: [40, 3, 2]}], '指令也算在内。'),
+    block('reading', [{values: [120]}], '按每条读 3 秒估算。'),
+    block('books', [{values: [1, 9, 4100]}], '按每页 500 字、每册 300 页估算。'), block('mix')
+  ]}, s.ui);
+  assert.match(overview.textContent, /40\s*条消息.*指令也算在内.*2 分.*3 秒.*500 字.*300 页/);
+  assert.doesNotMatch(overview.textContent, /折合约|01　volume/);
+  const months = ['2026-01', '2026-02'].map((label, i) => ({
+    label, values: [20, 20, i + 1, 20 / (i+1), null, 1],
+    tags: ['peak0', 'peak1', i ? 'peak2' : 'peak3']
+  }));
+  group.YearbookViews.A02(monthly, {...chapter('A02'), blocks: [
+    block('summary', [{values: [40, 2, 2]}]), block('months', months),
+    block('days', months.map(m => ({label: m.label + '-01', values: [20, 1, 0]}))),
+    block('people'), block('clips'), block('intervals')
+  ]}, s.ui);
+  const peak = () => monthly.find(e => e.className === 'yb-group-giant').textContent;
+  assert.match(monthly.textContent, /1 月、2 月并列/);
+  assert.match(peak(), /20\s*条/);
+  assert.match(monthly.textContent, /统计期合计 40 条/);
+  for (const [metric, expected] of [['日均消息', '20条/日'], ['发言人数', '2人'], ['人均消息', '20条/人']]) {
+    monthly.get(metric).click();
+    assert.equal(peak().replace(/\s/g, ''), expected);
+  }
+  monthly.get('环比').click();
+  assert.match(monthly.textContent, /没有足够的记录来算环比/);
+  assert.doesNotMatch(monthly.textContent, /点月份|点一下|NaN|Infinity/);
   const rhythm = (scope, hours) => [
     {key: scope + '-hours', items: [{values: [...hours, 99, ...Array(15).fill(0)]}]},
     {key: scope + '-week', items: []},
@@ -270,6 +304,7 @@ function browser(home = false, intercept) {
     ...rhythm('members', Array(8).fill(0)), ...rhythm('everyone', [3, 0, 0, 0, 0, 0, 2, 5])
   ]}, s.ui);
   const morning = () => clock.find(e => e.tag === 'section' && e.textContent.startsWith('从深夜'));
+  assert.doesNotMatch(clock.textContent, /点一格/);
   assert.match(morning().textContent, /00:00–08:00，共 0 条消息/);
   clock.get('含小埃').click();
   assert.match(morning().textContent, /00:00–08:00，共 10 条消息/);
@@ -286,6 +321,7 @@ function browser(home = false, intercept) {
     {key: 'words', title: '原始写法', items: []},
     {key: 'month-12', title: '12 月', items: [{key: 'relative', label: '书签', value: '2 倍', entry: hex(8)}]}
   ]}, {...s.ui, partialMonth: partial});
+  assert.doesNotMatch(cloud.textContent, /我们的 2026|群聊文化/);
   assert.equal(cloud.textContent.split(partial).length, 2, '词云与月榜不重复标截止时间');
   const method = cloud.find(e => e.tag === 'details' && e.textContent.includes('代表词怎么选？'));
   assert.ok(method && !method.open);
@@ -325,13 +361,20 @@ function browser(home = false, intercept) {
     math.random = () => 0;
     vm.runInNewContext(read('webapp/static/yb-personal.js'), {window: personal, Math: math,
       document: {createElementNS: (_, tag) => new Element(tag)}});
+    const summary = new Element('section');
+    personal.YearbookViews.B02(summary, {...chapter('B02'), title: '这一年的大家',
+      lead: '群体视角 · 大家发了 42 条消息。'}, s.ui);
+    assert.equal(summary.find(e => e.tag === 'h2').textContent, '群体视角 · 大家发了 42 条消息。');
+    assert.doesNotMatch(summary.textContent, /这一年的大家|我的 2026/);
     const moment = (month, i, label = '凌晨的片刻') => ({key: String(month).padStart(2, '0'),
       label, clip: hex(i), value: `时刻${i}`});
     const render = items => {
       const root = new Element('section');
       let replay;
-      personal.YearbookViews.B10(root, {...chapter('B10'), blocks: [{key: 'moments', items}]},
+      const title = items[0]?.clip ? '回到聊天现场' : '发言最多的一天';
+      personal.YearbookViews.B10(root, {...chapter('B10'), blocks: [{key: 'moments', title, items}]},
         {...s.ui, replay: clip => { replay = clip; }});
+      assert.doesNotMatch(root.textContent, /回到聊天现场/);
       const batch = () => root.find(e => e.className === 'yb-personal-items').children.map(row => {
         const id = Number(row.textContent.match(/时刻(\d+)/)[1]);
         row.get('重温现场').click();
@@ -367,7 +410,7 @@ function browser(home = false, intercept) {
       assert.doesNotMatch(few.root.textContent, /换一批/);
     }
     const stats = render([{label: '12 月 1 日', value: '2 条'}]);
-    assert.match(stats.root.textContent, /12 月 1 日2 条/);
+    assert.match(stats.root.textContent, /发言最多的一天12 月 1 日2 条/);
     assert.doesNotMatch(stats.root.textContent, /换一批|重温现场/);
     console.log('OK B10 全年分月抽取、同月优先不同主题、按时间回放、换批最少重复、少样本不空换');
   }

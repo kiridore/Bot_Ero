@@ -14,7 +14,7 @@
 .yb-museum-main button:enabled:hover { border-color: var(--accent); }
 :is(.yb-museum-main,.yb-museum-entry) button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .yb-museum-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
-.yb-museum-eyebrow { font: 600 15px/1.8 var(--serif); color: var(--red); letter-spacing: .16em; }
+.yb-museum-footer { justify-content: flex-end; }
 .yb-museum-main h2 { font-size: var(--yb-title); margin-top: .12em; }
 .yb-museum-main h3 { font-size: clamp(23px, 2.2vw, 36px); }
 .yb-museum-row :is(h2,h3) { scroll-margin-top: 36px; outline: none; }
@@ -141,7 +141,6 @@
   .yb-museum-tile .yb-museum-picture { height: min(21vw, 112px); margin-bottom: 4px; }
   .yb-museum-tile em { top: 5px; left: 8px; font-size: 13px; }
   .yb-museum-tile small, .yb-museum-card small { font-size: 13px; }
-  .yb-museum-footer { gap: 8px; }
   .yb-museum-footer .yb-museum-action { padding-inline: 12px; font-size: 15px; letter-spacing: normal; }
   .yb-museum-halls, .yb-museum-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yb-museum-people > div { font-size: 15px; }
@@ -154,7 +153,6 @@
 }
 @media (max-width: 440px) {
   .yb-museum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
-  .yb-museum-footer .yb-museum-note { flex: 1 1 11em; text-wrap: balance; }
   .yb-museum-footer .yb-museum-action { flex: auto; }
 }
 @media (max-width: 370px) {

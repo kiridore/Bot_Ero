@@ -35,7 +35,6 @@
 }
 .yb-keepsakes-editor button:disabled, .yb-keepsakes-links button:disabled { opacity: .65; cursor: wait; }
 .yb-keepsakes-panel fieldset { display: grid; margin: 20px 0 0; border: 0; min-width: 0; padding: 0; }
-.yb-keepsakes-panel legend { font: bold 17px/1.4 var(--serif); padding: 0 0 8px; }
 .yb-keepsakes-panel fieldset:has(button) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .yb-keepsakes-panel fieldset button { padding-inline: 4px; border-color: transparent; }
 .yb-keepsakes-panel button[aria-pressed=true] { background: var(--accent-soft); font-weight: bold; box-shadow: inset 0 -2px var(--accent); }
@@ -69,11 +68,19 @@
 .yb-keepsakes-shelf > section { margin-block: var(--yb-space); }
 .yb-keepsakes-shelf h2 { font: bold clamp(23px, 2.25vw, 32px)/1.4 var(--serif); color: var(--accent-ink); margin: 0 0 14px; }
 .yb-keepsakes-shelf .yb-keepsakes-editor { padding: 0; min-height: auto; }
-.yb-keepsakes-shelf .yb-keepsakes-kicker + h2 { margin-top: 12px; }
 .yb-keepsakes-shelf .yb-keepsakes-links {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19em), 1fr));
   gap: 0 32px;
+}
+.yb-keepsakes-download { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.yb-keepsakes-download::after {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 .yb-keepsakes-shelf .yb-keepsakes-links button {
   min-height: 54px;

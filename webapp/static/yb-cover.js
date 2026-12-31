@@ -81,8 +81,7 @@
     board.append(cloth);
     book.append(el("div", "yb-cover-ribbon"), board);
     actions.append(read);
-    invite.append(el("h2", "", "不知不觉，\n又聊了一年。"),
-      el("p", "", "往回翻翻，\n说不定有句你早忘了的话。"), actions);
+    invite.append(el("h2", "", "不知不觉，\n又聊了一年。"), actions);
     scene.append(book, invite);
     root.append(scene);
 
@@ -151,7 +150,7 @@
       const keys = available.filter(key => key[0] === start[0]);
       if (keys.length > 1) {
         const sub = el("details");
-        const toggle = el("summary", "", "章节");
+        const toggle = el("summary");
         toggle.setAttribute("aria-label", `${name}的章节`);
         sub.append(toggle, ...keys.map(key => link(key)));
         row.append(sub);
@@ -170,7 +169,7 @@
     const end = ui.el("div", "yb-cover-view yb-cover-end");
     const farewell = ui.el("h2", "", "今年辛苦了，");
     farewell.append(ui.el("span", "", "现在可以休息一下哦"));
-    end.append(ui.el("span", "yb-cover-mark", "写在最后"), moments(data, ui), portraits(data, ui), farewell);
+    end.append(moments(data, ui), portraits(data, ui), farewell);
     if (ui.edition.chapters.includes("E02")) end.append(ui.button("去留言墙", () => ui.go("E02"), "yb-cover-start"));
     root.append(end);
   }

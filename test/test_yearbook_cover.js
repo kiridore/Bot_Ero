@@ -74,6 +74,7 @@ function render(key, content = data) {
 const finish = (book, animationName) => book.dispatchEvent(Object.assign(new Event("animationend"), {animationName}));
 render("00");
 assert.match(root.textContent, /不知不觉，\s*又聊了一年。/);
+assert.doesNotMatch(root.textContent, /往回翻翻|说不定有句/);
 assert.equal(root.all("img")[0].src, "/static/yearbook-logo.png");
 assert.deepEqual(root.all("button").map(n => n.textContent), ["开始阅读"]);
 assert.equal(views["01"], undefined);
@@ -96,6 +97,8 @@ render("02");
 assert.doesNotMatch(root.textContent, /序章|扉页|群聊生命体征/);
 for (const label of ["我们的 2026", "我的 2026", "小埃的 2026", "年度回忆挑战", "写在最后", "纪念品收藏页"]) root.click(label);
 assert.deepEqual(navigation.splice(0), ["A01", "B01", "C01", "D00", "E01", "T07"]);
+assert.equal(root.all("summary")[0].textContent, "");
+assert.equal(root.all("summary")[0]["aria-label"], "我们的 2026的章节");
 root.click("表情包博物馆");
 assert.equal(navigation.pop(), "A08");
 const index = root.all("details").find(n => n.textContent.startsWith("全部章节索引"));
@@ -103,7 +106,7 @@ assert.deepEqual(index.all("button").map(n => n.textContent.slice(0, 3).trim()),
 assert.match(index.textContent, /B14\s+个人年度总结图/);
 render("E01");
 assert.equal(root.all('h2')[0].textContent, '今年辛苦了，现在可以休息一下哦');
-assert.doesNotMatch(root.textContent, /无回放|小埃/);
+assert.doesNotMatch(root.textContent, /无回放|小埃|写在最后/);
 assert.equal(root.all("img").length, 20);
 const sourceButton = root.click(caption);
 assert.equal(replay.key, clip);

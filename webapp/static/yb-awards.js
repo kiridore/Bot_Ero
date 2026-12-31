@@ -4,7 +4,7 @@
 
   function heading(root, data, ui) {
     root.classList.add(css + 'page');
-    root.append(ui.el('p', css + 'part', '我们的 2026　/　群友篇'), ui.el('h2', '', data.title));
+    root.append(ui.el('h2', '', data.title));
     if (!data.blocks?.length) {
       root.append(ui.el('p', css + 'lead', data.key === 'A10' ? '这期没有趣味记录。' : '这期没有公布奖项。'));
       return false;

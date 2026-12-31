@@ -140,12 +140,10 @@
     all.hidden = true;
     root.append(front, all);
     const heading = el('div', 'yb-museum-row');
-    const name = el('div');
     const title = el('h2', '', data.title);
     title.tabIndex = -1;
-    name.append(el('p', 'yb-museum-eyebrow', '文化篇 · 收藏展'), title);
     const tabs = el('div', 'yb-museum-tabs');
-    heading.append(name, tabs);
+    heading.append(title, tabs);
     front.append(heading);
     if (!items(data, 'uses').length) {
       front.append(el('p', 'yb-museum-note', '目前没有展出的藏品。'));
@@ -167,8 +165,7 @@
     feature.setAttribute('aria-live', 'polite');
     const tray = el('div', 'yb-museum-tray');
     const footer = el('div', 'yb-museum-row yb-museum-footer');
-    footer.append(el('p', 'yb-museum-note', '点小图切换，点大图放大。'),
-      button(`逛全馆 · ${halls[0].value} 件 →`, () => enter(), 'yb-museum-action'));
+    footer.append(button(`逛全馆 · ${halls[0].value} 件 →`, () => enter(), 'yb-museum-action'));
     cabinet.append(feature, tray);
     front.append(cabinet, footer);
 
@@ -176,7 +173,8 @@
       for (const tile of tray.children) tile.setAttribute('aria-pressed', String(tile === selected));
       const plaque = el('div', 'yb-museum-plaque');
       const special = item.tags.find(tag => tag !== '动图' && !halls.slice(0, 4).some(h => h.label === tag));
-      plaque.append(el('small', '', item.value || special || '年度馆藏'), el('h3', '', item.label),
+      if (item.value || special) plaque.append(el('small', '', item.value || special));
+      plaque.append(el('h3', '', item.label),
         ui.stat('p', '', `发送 ${metric(item, 0)} · ${metric(item, 1)}用过`),
         ui.stat('p', '', `出现 ${metric(item, 2)} · 跨度 ${metric(item, 3)}`), detail(ui, item, '详情与传播史 →'));
       feature.replaceChildren(zoom(ui, item), plaque);
