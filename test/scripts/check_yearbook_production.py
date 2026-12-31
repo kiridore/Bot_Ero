@@ -147,6 +147,7 @@ def run(tmp):
     os.environ['BOTERO_CONFIG'] = write_config(str(tmp), paths=dict(yearbook=str(root), donate=str(tmp / 'donate')),
         yearbook=dict(group_id='100', online=True), webapp=dict(host='127.0.0.1', port=PORT))
     from core import config
+    from scripts.manage_yearbook import deploy_direct
     from core.database_manager import init_schema
     from webapp.app import app
 
@@ -163,9 +164,16 @@ def run(tmp):
         assert checked and checked['candidate'] == version and checked['active'] is None
         state = upload('activate', target, 0)
         assert state and state['active'] == version
-        serial = state['serial']
         report = check(http, version)
-        print('ok: 真实生成链路、完整目录、三账号各 30 页、名片及 PDF 归属')
+        with patch.object(config, 'YEARBOOK_ONLINE', False):
+            state = deploy_direct(root, target, digest(target / 'transfer.json'))
+            assert state['direct'] and not state['online']
+            assert get(http, report, 200, '55501').content.startswith(b'%PDF-')
+            get(http, report, 404, '55502')
+            get(http, report, 404, READER)
+            get(http, report, 401, None)
+        serial = state['serial']
+        print('ok: 真实生成链路、完整目录、三账号各 30 页、名片及两种模式 PDF 归属')
         for uid, text, consent in [('55501', '书里再见', True), ('55502', '只留在此处', False)]:
             res = http.put(API + '/wall/me', headers={**auth(uid), 'Origin': SITE}, json=dict(
                 expected='', revision=version, text=text, image_action='remove', offline_consent=consent))

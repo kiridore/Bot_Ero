@@ -31,12 +31,12 @@ paths:
   user_settings: server_data/user_settings
   activity: server_data/activity_archive
   forum_images: server_data/forum_images
-  yearbook: ""  # 可选，年报独立私有根（gate.json、releases/）；不得与静态或媒体目录重叠
+  yearbook: ""  # 可选，默认 <python_data_path>/yearbook/live；不得与静态或媒体目录重叠
 
 yearbook:
-  group_id: ""  # 仅核对年报来源群，不查读者群籍，不回退默认群
-  online: false  # 公开前必须移除 test_user；仅明确授权后改为 true
-  # test_user: "你的社区登录 QQ 号"  # 保持 online: false；仅该账号可直达 /yearbook/2026，首页无入口
+  group_id: ""  # 快捷安装自动核验来源，留空即可；不查读者群籍
+  online: false  # R1 快捷部署后所有登录用户均可通过 URL 访问，无页面入口。不用改此项。
+  # test_user: "你的社区登录 QQ 号"  # 仅旧版手工测试模式，不能限制快捷部署的读者
 
 webapp:
   host: 0.0.0.0

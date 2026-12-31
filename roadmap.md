@@ -2,10 +2,10 @@
 
 > 当前版本 **2.8.0**（版本号单一来源 `core/config.py::BOTERO_VERSION`，完整变更见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
-## 2026 年度回顾（2.7.0 / 2.8.0）
+## 2026 年度回顾（2.7.0 / 2.8.0 / 2.9.0）
 
 - 本机制作、片段回放和整本浏览器专题。界面适配电脑与手机浏览器，本届不依赖原生客户端。
-- [设计与验收](docs/yearbook-2026.md) · [工作台](specs/yearbook-editor.md) · [部署、停供与发行](docs/yearbook-deployment.md)。代码默认关闭；先由所有者从直链测试，完成[发布核对单](docs/yearbook-2026.md)后再决定是否向社区开放；群体离线版在手动封存后单独发行。
+- [设计与验收](docs/yearbook-2026.md) · [工作台](specs/yearbook-editor.md) · [部署、停供与发行](docs/yearbook-deployment.md)。默认不开放。由所有者按[发布核对单](docs/yearbook-2026.md)决定何时执行 R1 快捷部署；安装后登录即读，仅通过 URL 访问，不改现有网页；群体离线版在手动封存后单独发行。
 
 ## 微博浏览器首页抓取（1.60.1）
 

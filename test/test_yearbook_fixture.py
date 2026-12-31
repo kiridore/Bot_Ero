@@ -71,13 +71,17 @@ def test_two_releases_and_controls(sample):
                     assert (image.width > image.height) == (photo is wide)
 
 
-def test_open_release_rejects_suspension_even_if_same_version_restored(sample):
+def test_open_release_rejects_suspension_even_if_same_version_restored(sample, monkeypatch):
+    monkeypatch.setattr(config, "YEARBOOK_TEST_USER", fixture.READER)
+    before = read_gate(sample.root)
     with pytest.raises(HTTPException) as exc:
         with open_release(fixture.READER) as release:
             release.stats(1, 31)
             sample.apply("suspend")
             sample.apply("restore")
     assert exc.value.status_code == 503
+    after = read_gate(sample.root)
+    assert after.active == before.active and after.serial > before.serial
 
 
 def test_workbench_package_through_authenticated_routes(tmp_path, monkeypatch):

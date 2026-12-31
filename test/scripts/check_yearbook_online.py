@@ -5,6 +5,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
@@ -63,7 +64,8 @@ def check_legacy(work):
         cfg = write_config(str(work), **({'yearbook': section} if section else {}))
         with patch.dict(os.environ, BOTERO_CONFIG=cfg):
             settings = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'core/config.py'))
-        assert settings['YEARBOOK_ONLINE'] is False and settings['YEARBOOK_ROOT'] is None
+        assert settings['YEARBOOK_ONLINE'] is False
+        assert settings['YEARBOOK_ROOT'] == work / 'server_data/yearbook/live'
         assert not settings['YEARBOOK_TEST_USER']
     for account in (AUTHOR, int(AUTHOR)):
         cfg = write_config(str(work), yearbook=dict(online=False, test_user=account))
@@ -79,7 +81,7 @@ def check_preview(fixture, work):
     from webapp.yearbook import access
 
     http = fixture.http
-    with patch.object(config, 'YEARBOOK_ONLINE', False), patch.object(access, 'read_gate', side_effect=AssertionError):
+    with patch.object(config, 'YEARBOOK_ONLINE', False), patch.object(access, 'Release', side_effect=AssertionError('未授权不能读包')):
         for path in (PAGE, STATS, EDITION, fixture.originals[0]):
             get(http, path, 404)
         assert http.get('/api/nav', headers=auth(READER)).status_code == 200
@@ -228,6 +230,118 @@ def check_wall(http, root, state):
     print('ok: 手动封存、仅同意快照、独立发行 PDF/HTML，撤下后旧下载和旧版再发行均失效')
 
 
+def check_quick(fixture, source):
+    """使用合成回执走快捷部署，不能把上传件自身当作信任依据。"""
+    from core import config
+    from fastapi import HTTPException
+    from scripts import deploy_yearbook as deploy, manage_yearbook as manager
+    from scripts.manage_yearbook import Refused
+
+    http = fixture.http
+    inbox = config.YEARBOOK_INBOX
+    root = inbox / 'live'
+    inbox.mkdir(parents=True)
+    archive = inbox.parent / deploy.PACKAGE
+    nested = inbox / archive.name
+
+    def pack(extra=None):
+        with tarfile.open(archive, 'w:gz') as tar:
+            for path in source.rglob('*'):
+                if path.is_file():
+                    tar.add(path, arcname=path.relative_to(source))
+            if extra:
+                tar.addfile(extra)
+
+    def refused(error: type[Exception] = Refused):
+        try:
+            deploy.deploy()
+        except error:
+            return
+        raise AssertionError('快捷部署错误放行')
+
+    assert config.DEFAULT_GROUP_ID is None and int(READER) not in config.SUPER_USER
+    with patch.multiple(config, YEARBOOK_ROOT=root, YEARBOOK_GROUP_ID='', YEARBOOK_ONLINE=False), \
+            patch.object(deploy, 'TRANSFER_SHA256', digest(source / 'transfer.json')):
+        refused()
+        for name in ('../outside', '/release/unsafe', 'release/../outside', 'transfer.json', 'release/link'):
+            extra = tarfile.TarInfo(name)
+            if name.endswith('link'):
+                extra.type, extra.linkname = tarfile.SYMTYPE, '../outside'
+            pack(extra)
+            with patch.object(deploy, 'PACKAGE_SHA256', digest(archive)):
+                refused()
+        assert not (inbox.parent / 'outside').exists()
+        pack()
+        get(http, PAGE, 404)
+        refused()  # 未知摘要
+        assert not (root / 'gate.json').exists()
+        with patch.object(deploy, 'PACKAGE_SHA256', digest(archive)):
+            with patch.object(config, 'YEARBOOK_GROUP_ID', '42'):
+                refused()
+            with patch.object(config, 'YEARBOOK_ONLINE', True):
+                refused()
+            with patch.object(config, 'IMAGE_ROOT', inbox):
+                refused()
+            with patch.object(config, 'YEARBOOK_ROOT', inbox):
+                refused()
+            shutil.copyfile(archive, nested)
+            refused()
+            nested.unlink()
+            state = deploy.deploy()
+            assert state['direct'] and not state['online'] and cli('status') == state
+            gate = root / 'gate.json'
+            before = gate.read_bytes()
+            archive.rename(nested)
+            assert deploy.deploy() == state and gate.read_bytes() == before
+            installed = root / 'releases' / state['active'] / 'stats.json'
+            raw = installed.read_bytes()
+            installed.write_bytes(raw + b'!')
+            refused(HTTPException)
+            assert gate.read_bytes() == before and installed.read_bytes() == raw + b'!'
+            installed.write_bytes(raw)
+            for uid in (READER, AUTHOR, OTHER):
+                get(http, PAGE, 200, uid)
+                assert 'X-Yearbook-Entry' not in get(http, EDITION, 200, uid).headers
+                assert get(http, API + '/me', 200, uid).json()['nickname'] == ('' if uid == READER else '小舟')
+                for path in (STATS, fixture.originals[0], API + '/wall', API + '/challenges/current', API + '/souvenirs'):
+                    get(http, path, 200, uid)
+            for path in (PAGE, EDITION, fixture.originals[0]):
+                get(http, path, 302 if path == PAGE else 401, None)
+            with patch.object(config, 'YEARBOOK_ONLINE', True):
+                assert 'X-Yearbook-Entry' not in get(http, EDITION).headers
+            with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
+                get(http, PAGE, 200, OTHER)
+            with patch.object(config, 'YEARBOOK_GROUP_ID', '42'):
+                get(http, PAGE, 503)
+            with patch.object(config, 'YEARBOOK_GROUP_ID', GROUP):
+                write_json(gate, {k: v for k, v in read(gate).items() if k != 'direct'})
+                with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
+                    get(http, PAGE, 404, READER)
+                    state = deploy.deploy()
+                    get(http, PAGE, 200, READER)
+                    assert state['direct'] and not state['direct_test']
+            pending = dict(read(gate), active=None, people={}, authors={}, manifest_sha256=None,
+                           pending='stop:' + state['active'])
+            before = gate.read_bytes()
+            write_json(gate, pending)
+            refused()
+            gate.write_bytes(before)
+            verify = manager._verify
+
+            def stop_during_check(book):
+                verify(book)
+                cli('stop', '--expected', state['serial'])
+
+            with patch.object(manager, '_verify', stop_during_check):
+                refused()
+            assert not cli('status')['active']
+            before = gate.read_bytes()
+            refused()
+            assert gate.read_bytes() == before
+            get(http, PAGE, 404)
+    print('ok: 无配置快捷部署、同版复验、登录直链、隐藏入口、拒绝错误来源、异常归档和停供后重放')
+
+
 def check_online(fixture, work):
     from core import config
     from scripts import manage_yearbook as manager
@@ -246,6 +360,7 @@ def check_online(fixture, work):
     source = package(work, fixture.releases['a'], 1)
     next_source = package(work, fixture.releases['b'], 2)
     check_invalid(root, source)
+    check_quick(fixture, source)
     with patch.object(config, 'YEARBOOK_ONLINE', False):
         upload('activate', source, 0, fail=True)
         with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):

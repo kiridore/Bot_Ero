@@ -35,13 +35,15 @@ def _require(ok, reason):
         raise Refused(reason)
 
 
-def _state(root: Path, expected: int | None, stage: Path | None = None) -> Gate:
+def _state(root: Path, expected: int | None, stage: Path | None = None, *, initial: Gate | None = None) -> Gate:
     validate_root(root)
     path = root / 'gate.json'
     if not os.path.lexists(path):
         # 丢失控制记录不能被当作首次部署，尤其不能重置审核下限。
         _require(not any(p != stage for p in root.iterdir()), '非空目录缺少控制记录，禁止初始化')
-        gate = Gate(year=YEAR, group_id=config.YEARBOOK_GROUP_ID, serial=0, pending=None,
+        group = initial.group_id if initial else config.YEARBOOK_GROUP_ID
+        _require(group, '尚未安装年报，请先部署或配置来源群')
+        gate = Gate(year=YEAR, group_id=group, direct=initial is not None, serial=0, pending=None,
                     min_review=0, active=None, manifest_sha256=None, authors={}, people={})
     else:
         gate = Gate.model_validate(json.loads(read_file(path), object_pairs_hook=_unique_fields))
@@ -49,7 +51,7 @@ def _state(root: Path, expected: int | None, stage: Path | None = None) -> Gate:
         if gate.pending is None:
             gate = read_gate(root)
         else:
-            _require(gate.year == YEAR and gate.group_id == config.YEARBOOK_GROUP_ID
+            _require(gate.year == YEAR and gate.matches_source()
                      and not (gate.active or gate.authors or gate.people or gate.manifest_sha256)
                      and re.fullmatch(r'(stop|activate):[0-9a-f]{32}', gate.pending), '待处理记录无效')
     _require(expected is None or gate.serial == expected, '控制序号已变，请先重新查看 status')
@@ -152,7 +154,7 @@ def _verify(book: Release):
         list(_works(book))
 
 
-def _prepare(root: Path, source: Path, digest: str, stage: Path) -> Release:
+def _transfer(root: Path, source: Path, digest: str, *, direct=False) -> Gate:
     source = source.absolute()
     validate_root(source)
     _require(not (source.is_relative_to(root) or root.is_relative_to(source)), '传输目录须独立于部署目录')
@@ -161,11 +163,16 @@ def _prepare(root: Path, source: Path, digest: str, stage: Path) -> Release:
     _require(isinstance(transfer, dict) and transfer.keys() == {
         'year', 'group_id', 'active', 'manifest_sha256', 'authors', 'people', 'review'}, '传输记录字段不符')
     transfer['min_review'] = transfer.pop('review')
-    gate = Gate.model_validate(dict(transfer, serial=0, pending=None))
-    if (not gate.active or not gate.manifest_sha256 or gate.year != YEAR or gate.group_id != config.YEARBOOK_GROUP_ID
+    gate = Gate.model_validate(dict(transfer, serial=0, pending=None, direct=direct))
+    if (not gate.active or not gate.manifest_sha256 or gate.year != YEAR or not gate.matches_source()
             or any(len(m) != len(set(m.values())) for m in (gate.authors, gate.people))):
         raise Refused('传输记录与部署不符')
-    folder = source / 'release'
+    return gate
+
+
+def _prepare(source: Path, gate: Gate, stage: Path) -> Release:
+    assert gate.active
+    folder = source.absolute() / 'release'
     checked_path(folder)
     target = stage / 'releases' / gate.active
     target.mkdir(parents=True)
@@ -199,12 +206,36 @@ def _install(root: Path, old: Gate, book: Release) -> Gate:
     Release(root, gate)
     _require(_state(root, pending.serial) == pending, '切换过程中控制记录有变')
     return _store(root, pending, pending=None, active=gate.active, manifest_sha256=gate.manifest_sha256,
-                  authors=gate.authors, people=gate.people)
+                  authors=gate.authors, people=gate.people, direct=gate.direct)
 
 
 def _summary(gate: Gate):
     return dict(serial=gate.serial, min_review=gate.min_review, active=gate.active,
-                pending=gate.pending, online=config.YEARBOOK_ONLINE, direct_test=bool(config.YEARBOOK_TEST_USER))
+                pending=gate.pending, online=config.YEARBOOK_ONLINE,
+                direct=bool(gate.active and gate.direct and config.YEARBOOK_DIRECT_ALLOWED),
+                direct_test=bool(config.YEARBOOK_TEST_USER and not gate.direct))
+
+
+def deploy_direct(root: Path, source: Path, digest: str) -> dict:
+    """仅用于已独立核验的快捷包；不自动换版，不恢复停供版。"""
+    candidate = _transfer(root, source, digest, direct=True)
+    old = _state(root, None, initial=candidate)
+    _require(not old.pending, '上次切换中断，请先用 status 核实')
+    if old.active:
+        _require(old.model_copy(update={'direct': True, 'serial': 0}) == candidate,
+                 '当前生效版与上传包不一致，不自动换版')
+        _verify(Release(root, old))
+        with transaction():
+            _require(_state(root, old.serial) == old, '复验期间控制记录有变')
+            return _summary(old if old.direct else _store(root, old, direct=True))
+
+    _require(not old.serial and not old.min_review, '年报已停供，不重新启用旧包')
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        stage = Path(tmp)
+        book = _prepare(source, candidate, stage)
+        with transaction():
+            _require(_state(root, old.serial, stage, initial=candidate) == old, '准备期间控制记录有变')
+            return _summary(_install(root, old, book))
 
 
 def _maintenance(root: Path, gate: Gate, args, conn):
@@ -246,8 +277,6 @@ def _maintenance(root: Path, gate: Gate, args, conn):
 
 def run(args) -> dict:
     root = config.YEARBOOK_ROOT
-    if not root or not config.YEARBOOK_GROUP_ID:
-        raise Refused('请配置独立部署目录与来源群')
     gate = _state(root, args.expected)
     command = args.command
     if command == 'status':
@@ -262,7 +291,8 @@ def run(args) -> dict:
         _require(args.sha256 and re.fullmatch('[0-9a-f]{64}', args.sha256), '请提供独立复核的传输摘要')
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             stage = Path(tmp)
-            book = _prepare(root, args.source, args.sha256, stage)
+            candidate = _transfer(root, args.source, args.sha256)
+            book = _prepare(args.source, candidate, stage)
             _require(book.info.review >= gate.min_review, '审核修订低于部署下限')
             if command == 'check':
                 _require(_state(root, gate.serial, stage) == gate, '检查过程中控制记录有变')

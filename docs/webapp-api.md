@@ -47,7 +47,7 @@ curl -H "Authorization: Bearer <图库密钥>" https://littlero.tech/openapi.jso
 
 ### 年度回顾（`yearbook`，2026 届仅电脑和手机浏览器）
 
-`GET /yearbook/2026` 返回页面结构，无内嵌年度数据。普通站默认关闭、不扫描年报目录；`yearbook.online: true` 且 `paths.yearbook` 下明确启用已核验的格式 3 整本包时才开放。`yearbook.group_id` 只校验来源群。正式开放后所有已登录社区用户均可阅读共同内容，不查名单、群籍或活跃度。另有部署前直链测试：`online: false` 时仅 `yearbook.test_user` 对应的已登录账号可访问已启用的整本包，其他登录账号 404。个人报告、个人挑战、本人纪念品及改删操作只按当前会话定位，昵称相同不共享身份。导航分区不变，首页仅在 `/edition` 有有效版次且响应头 `X-Yearbook-Entry: 1` 时显示专题入口。单账号测试不下发该头；它不参与授权。
+`GET /yearbook/2026` 返回页面结构，无内嵌年度数据。普通站默认关闭。显式快捷部署正式包后，所有已登录社区用户均可从 URL 阅读共同内容，不查超级用户、名单、群籍或活跃度。`yearbook.group_id` 只校验来源群。没有执行快捷部署的旧站沿用原权限：`online: true` 不含测试键时登录可读，或 `online: false` 时仅合法 `yearbook.test_user` 对应的已登录账号可读。个人报告、个人挑战、本人纪念品及改删操作只按当前会话定位，昵称相同不共享身份。导航分区不变，首页仅在 `/edition` 有有效版次且响应头 `X-Yearbook-Entry: 1` 时显示专题入口。快捷版和旧单账号测试均不下发该头；它不参与授权。
 
 下表路径相对 **`/api/yearbook/2026`**。普通启动导出全部 15 个具名 JSON 操作；页面、图片及下载不进入 OpenAPI。时间戳为 UTC 毫秒，统计日为北京时间 `YYYY-MM-DD`。成功响应均含 `revision`，是整本发布版次，切号不换版。版次、片段、详情和资源标识均为 32 位小写十六进制串。
 

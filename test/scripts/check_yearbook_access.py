@@ -90,12 +90,12 @@ def check(fixture):
         else:
             raise AssertionError("验收启动错误放行")
 
-    assert not config.YEARBOOK_GROUP_ID and config.YEARBOOK_ROOT is None
+    assert not config.YEARBOOK_GROUP_ID and config.YEARBOOK_ROOT == config.YEARBOOK_INBOX / "live"
     refuse()
     for path in paths:
         get(http, path, 404)
     config.YEARBOOK_ROOT, config.YEARBOOK_GROUP_ID = root, GROUP
-    with patch.object(access, "read_gate", side_effect=AssertionError("普通启动不能读包")):
+    with patch.object(access, "Release", side_effect=AssertionError("未授权的普通启动不能读包")):
         for path in paths:
             get(http, path, 404)
     for host in ("0.0.0.0", "::", "localhost", "127.0.0.2", "192.0.2.1"):

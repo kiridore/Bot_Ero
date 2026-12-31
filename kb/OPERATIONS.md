@@ -6,6 +6,10 @@
 
 ## 部署
 
+### 2026 年报 R1
+
+按[部署手册](../docs/yearbook-deployment.md)上传原内容包，运行 `python scripts/deploy_yearbook.py`。快捷版只提供登录直链，不加网页入口。上传文件、更新代码本身不会启用。
+
 ### 裸机 Python 部署
 
 ```bash

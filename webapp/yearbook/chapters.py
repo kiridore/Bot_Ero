@@ -61,7 +61,7 @@ def edition(request: Request, response: Response, reader: Reader, revision: Revi
         result = _edition(book)
         notice, _ = publication(book)
         result.notice = "\n".join(filter(None, (result.notice, notice)))
-        if config.YEARBOOK_ONLINE or request.app.state.yearbook_preview:
+        if not book.gate.direct and (config.YEARBOOK_ONLINE or request.app.state.yearbook_preview):
             response.headers["X-Yearbook-Entry"] = "1"
         return result
 

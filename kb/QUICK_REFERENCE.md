@@ -29,10 +29,10 @@
 | | `system_plugins` | ❌ | 系统插件白名单（缺省 = 内置 8 件套）；社区形态裁掉 message_logger/startup_changelog 等 |
 | `onebot` | `http_url` / `token` | 私有✅ | OneBot HTTP（拉 QQ 昵称）；社区形态可省 |
 | `paths` | `db` 等 | ❌ | 缺省即默认布局（`data.db`、`server_data/*`）；相对路径按项目根解析 |
-| `paths` | `yearbook` | ❌ | 默认无。年报独立私有根（版次、受控资源、留言附件、封存快照、收藏文件），不得指向制作库、输入或公开挂载 |
-| `yearbook` | `group_id` | ❌ | 默认无，仅核对来源群，不查群籍。`python -m webapp --yearbook-preview --host 127.0.0.1` 仅供本机验收；正式开放后社区登录即读共同内容；[操作与权限](../specs/yearbook-data.md) |
-| `yearbook` | `online` | ❌ | 默认关闭；仅 YAML 布尔 `true` 且不含 `test_user` 键时全体登录读者可访问已启用正式包。配置变更后重启；[部署与停供](../docs/yearbook-deployment.md) |
-| `yearbook` | `test_user` | ❌ | 仅配合显式 `online: false`，填一个正十进制社区登录 QQ 号；仅本人可直链测试已启用的整本包，无首页入口。结束测试时移除该键并重启 Web。 |
+| `paths` | `yearbook` | ❌ | 默认 `<bot.python_data_path>/yearbook/live`。年报独立私有根（版次、受控资源、留言附件、封存快照、收藏文件），不得指向制作库、输入或公开挂载 |
+| `yearbook` | `group_id` | ❌ | 快捷安装从独立核验的 R1 读取，显式填写须与包相符。不查读者群籍。`python -m webapp --yearbook-preview --host 127.0.0.1` 仅供本机验收；正式开放后社区登录即读共同内容；[操作与权限](../specs/yearbook-data.md) |
+| `yearbook` | `online` | ❌ | 默认 `false`。快捷部署后所有已登录用户可从 URL 直达，无页面入口。旧手工正式版才使用 `true` 开关显示入口；[部署与停供](../docs/yearbook-deployment.md) |
+| `yearbook` | `test_user` | ❌ | 仅旧手工测试版配合显式 `online: false` 指定一个登录账号；执行快捷部署后此键不限制读者。 |
 | `webapp` | `host` / `port` | ❌ | `0.0.0.0` / `8765` |
 | `auth` | `salt` | ✅ | 登录密钥盐（HMAC；bot 生成与 webapp 验证共用） |
 | | `old_salts` | ❌ | 换盐后旧盐列表，旧密钥无感迁移 |

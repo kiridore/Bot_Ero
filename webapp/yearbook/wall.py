@@ -22,7 +22,7 @@ from core import config
 from core.database_manager import DbManager
 from core.db.yearbook import transaction
 from core.yearbook_format import ASSET, MEDIA
-from webapp.yearbook.access import Reader, edition_transaction, open_edition
+from webapp.yearbook.access import Reader, direct_access, edition_transaction, open_edition
 from webapp.yearbook.chapters import _check_query, _personal
 from webapp.yearbook.edition_models import Revision
 from webapp.yearbook.release import Release, checked_path, read_file
@@ -34,8 +34,8 @@ _FILE = re.compile(r"wall-([0-9a-f]{32})\.(?:png|part)")
 
 @asynccontextmanager
 async def _lifespan(app):
-    if config.YEARBOOK_ONLINE and config.YEARBOOK_ROOT:
-        try:
+    try:
+        if config.YEARBOOK_ONLINE or direct_access():
             with open_edition("") as book:
                 if (book.base / "wall" / str(_YEAR)).exists():
                     # DbManager 会自动建库建表，不能把新建的空表当作旧附件已无引用的依据。
@@ -45,8 +45,8 @@ async def _lifespan(app):
                     with transaction() as conn:
                         book.verify()
                         cleanup_orphans(conn, _YEAR, book.base)
-        except (HTTPException, OSError, ValueError, sqlite3.Error, RuntimeError):
-            logging.getLogger(__name__).warning("无法核实年度留言附件，跳过清理")
+    except (HTTPException, OSError, ValueError, sqlite3.Error, RuntimeError):
+        logging.getLogger(__name__).warning("无法核实年度留言附件，跳过清理")
     yield
 
 

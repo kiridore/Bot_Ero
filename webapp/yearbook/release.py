@@ -37,6 +37,11 @@ class Gate(BaseModel):
     serial: _Number
     min_review: _Number
     pending: str | None
+    direct: bool = False
+
+    def matches_source(self) -> bool:
+        # 快捷部署从独立回执核验过的传输记录确定来源；显式群号始终优先。
+        return self.group_id == config.YEARBOOK_GROUP_ID if config.YEARBOOK_GROUP_ID else self.direct
 
 
 class Manifest(BaseModel):
@@ -113,7 +118,7 @@ def _unique_fields(pairs: list[tuple]) -> dict:
 
 def read_gate(root: Path) -> Gate:
     gate = Gate.model_validate(json.loads(read_file(root / "gate.json"), object_pairs_hook=_unique_fields))
-    if (gate.year != 2026 or gate.group_id != config.YEARBOOK_GROUP_ID or gate.pending is not None
+    if (gate.year != 2026 or not gate.matches_source() or gate.pending is not None
             or len(gate.authors) != len(set(gate.authors.values()))
             or len(gate.people) != len(set(gate.people.values()))
             or (gate.active is None and (gate.authors or gate.people))
