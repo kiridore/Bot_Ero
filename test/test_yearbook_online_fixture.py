@@ -21,7 +21,6 @@ def fixture(tmp_path, monkeypatch):
     root = tmp_path.resolve() / 'yearbook'
     monkeypatch.setattr(config, 'YEARBOOK_GROUP_ID', sample.p0.GROUP)
     monkeypatch.setattr(config, 'YEARBOOK_ROOT', root)
-    monkeypatch.setattr(config, 'YEARBOOK_ONLINE', True)
     return sample.Fixture(root)
 
 
@@ -36,7 +35,7 @@ root = Path(sys.argv[1]).resolve()
 fixture = setup(root)
 from core import config
 assert config.YEARBOOK_ROOT == fixture.root == root / 'yearbook'
-assert config.YEARBOOK_ONLINE and config.HOST == '127.0.0.1'
+assert config.HOST == '127.0.0.1' and not hasattr(config, 'YEARBOOK_ONLINE')
 for path in (config.CONFIG_PATH, config.DB_PATH, config.MESSAGE_LOG_DB_PATH, config.PYTHON_DATA_PATH,
              config.LLONEBOT_DATA_PATH, config.IMAGE_ROOT, config.TRPG_CHARS_ROOT, config.ACTIVITY_ROOT,
              config.FORUM_IMAGES_ROOT, config.USER_SETTINGS_ROOT, config.DONATE_DIR, config.THUMB_CACHE_DIR):

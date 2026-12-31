@@ -211,7 +211,7 @@ def _install(root: Path, old: Gate, book: Release) -> Gate:
 
 def _summary(gate: Gate):
     return dict(serial=gate.serial, min_review=gate.min_review, active=gate.active,
-                pending=gate.pending, online=config.YEARBOOK_ONLINE,
+                pending=gate.pending,
                 direct=bool(gate.active and gate.direct and config.YEARBOOK_DIRECT_ALLOWED),
                 direct_test=bool(config.YEARBOOK_TEST_USER and not gate.direct))
 
@@ -297,7 +297,7 @@ def run(args) -> dict:
             if command == 'check':
                 _require(_state(root, gate.serial, stage) == gate, '检查过程中控制记录有变')
                 return dict(_summary(gate), candidate=book.info.revision, review=book.info.review)
-            _require(config.YEARBOOK_ONLINE or bool(config.YEARBOOK_TEST_USER), '未开启正式访问或单账号直链测试')
+            _require(bool(config.YEARBOOK_TEST_USER), '未配置单账号直链测试（yearbook.test_user），请改用快捷部署')
             with transaction():
                 _require(_state(root, gate.serial, stage) == gate, '准备过程中控制记录有变')
                 return _summary(_install(root, gate, book))
@@ -317,7 +317,7 @@ def run(args) -> dict:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('status', help='只显示部署序号、访问模式、版次、待处理和审核下限').set_defaults(expected=None)
+    commands.add_parser('status', help='只显示部署序号、版次、待处理和审核下限').set_defaults(expected=None)
     for name, help_text in [('check', '检查当前版或指定传输包'), ('activate', '正式启用指定传输包'),
                             ('stop', '停供并提高审核下限'), ('recover', '将中断操作收束到停供，不恢复旧版'),
                             ('seal', '手动封存留言'), ('remove', '撤下指定版本的留言'),

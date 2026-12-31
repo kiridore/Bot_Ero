@@ -15,7 +15,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # 当前版本（单一来源，随 CHANGELOG.md 同步更新）
-BOTERO_VERSION = "2.10.0"
+BOTERO_VERSION = "2.11.0"
 
 CONFIG_PATH = Path(os.environ.get("BOTERO_CONFIG") or PROJECT_ROOT / "config.yaml")
 
@@ -123,16 +123,14 @@ DONATE_DIR = _path("donate", PROJECT_ROOT / "server_data" / "donate")
 # online 只控制首页展示；无入口直链由部署命令在生效记录内显式授权。
 _yearbook = _sec("yearbook")
 _yearbook_root = _paths.get("yearbook")
-_online = _yearbook.get("online") if isinstance(_yearbook, dict) else None
-YEARBOOK_ONLINE = _online is True and "test_user" not in _yearbook
-_test_user = str(_yearbook.get("test_user")) if _online is False else ""
+_test_user = str(_yearbook.get("test_user")) if isinstance(_yearbook, dict) else ""
 YEARBOOK_TEST_USER = _test_user if re.fullmatch(r"[1-9][0-9]*", _test_user) else None
 YEARBOOK_GROUP_ID = str(_yearbook.get("group_id") or "") if isinstance(_yearbook, dict) else ""
 YEARBOOK_PUBLIC_ORIGIN = _yearbook.get("public_origin", "") if isinstance(_yearbook, dict) else ""
 YEARBOOK_INBOX = PROJECT_ROOT / PYTHON_DATA_PATH / "yearbook"
 YEARBOOK_ROOT = PROJECT_ROOT / _yearbook_root if isinstance(_yearbook_root, str) and _yearbook_root else YEARBOOK_INBOX / "live"
 YEARBOOK_DIRECT_ALLOWED = (
-    isinstance(_yearbook, dict) and ("online" not in _yearbook or isinstance(_online, bool))
+    isinstance(_yearbook, dict)
     and ("test_user" not in _yearbook or YEARBOOK_TEST_USER is not None)
     and (_yearbook_root is None or isinstance(_yearbook_root, str))
 )

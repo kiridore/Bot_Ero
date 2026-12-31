@@ -51,7 +51,7 @@ python scripts/review_yearbook.py import "$PLAN" "$RUN" "$FILE"
 python scripts/review_yearbook.py preview "$PLAN" "$RUN" --sources "$SOURCES"
 ```
 
-另备隔离的测试配置和测试库，全部业务路径指向测试目录。`paths.yearbook` 指向本次预览结果目录下的 `reader`，`yearbook.group_id` 与批次一致，`yearbook.online: false`。不改常规站点配置，不将私有目录映射到静态区。显式运行：
+另备隔离的测试配置和测试库，全部业务路径指向测试目录。`paths.yearbook` 指向本次预览结果目录下的 `reader`，`yearbook.group_id` 与批次一致。不改常规站点配置，不将私有目录映射到静态区。显式运行：
 
 ```bash
 BOTERO_CONFIG="$PREVIEW_CONFIG" python -m webapp --yearbook-preview --host 127.0.0.1

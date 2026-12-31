@@ -54,8 +54,8 @@ def _unpack(package: Path, source: Path):
 
 
 def deploy() -> dict:
-    _require(config.YEARBOOK_DIRECT_ALLOWED and not config.YEARBOOK_ONLINE,
-             "请确认 yearbook 配置有效且未启用首页入口（online: false）")
+    _require(config.YEARBOOK_DIRECT_ALLOWED,
+             "请确认 yearbook 配置有效：yearbook 段、test_user 与 paths.yearbook 均合法")
     inbox = config.YEARBOOK_INBOX
     uploads = [d / PACKAGE for d in (inbox.parent, inbox) if os.path.lexists(d / PACKAGE)]
     _require(uploads, f"请先上传 {PACKAGE} 到 {inbox.parent}")

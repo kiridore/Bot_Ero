@@ -2,7 +2,7 @@
 
 本文档是 BotEro 网页端在 VPS 上的部署参考。11 个功能分区（`gallery`、`guestbook`、`profile`、`trpg`、`alarms`、`activities`、`live`、`timeline`、`forum`、`tools`、`weekly`）由**单进程 `webapp`**（端口 8765）承载，全部挂在**单一根域 `littlero.tech`** 下，按**路径分区**访问，不再需要任何子域。**全站登录门控（1.18.0 起）**：除白名单（`/login`、`/api/auth/login`、`/static`、`/shared`、`/api/timeline/events*`）外，未登录访问页面一律 302 重定向到 `/login?next=…`，API 与图片媒体返回 401；凭证支持 `Authorization: Bearer <key>` 头或根域 cookie `botero_key` 任一。
 
-**2026 年度回顾**是首页按条件展示的浏览器专题，不新增常驻分区或端口。普通部署默认关闭。本人直链测试使用 `yearbook.online: false` 和单个 `yearbook.test_user`，按[测试步骤](yearbook-deployment.md)启用正式内容包后重启 Web，不在首页展示。正式上线须先验收代码与素材，再备份、部署同一版代码、核对私有目录和数据库、独立交付成品并重验摘要；显式开放、启用后检查登录、换号、停供与恢复。真实操作次序和命令以[年报部署手册](yearbook-deployment.md)为准。回环预览服务绝不接入反代。
+**2026 年度回顾**是仅供 URL 访问的浏览器专题，不新增常驻分区或端口、不设首页入口。普通部署默认关闭。单账号手工测试配置单个 `yearbook.test_user`，按[测试步骤](yearbook-deployment.md)启用正式内容包后重启 Web，不在首页展示。正式上线须先验收代码与素材，再备份、部署同一版代码、核对私有目录和数据库、独立交付成品并重验摘要；启用后检查登录、换号、停供与恢复。真实操作次序和命令以[年报部署手册](yearbook-deployment.md)为准。回环预览服务绝不接入反代。
 
 ## 1. URL 方案
 

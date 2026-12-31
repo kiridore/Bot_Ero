@@ -36,7 +36,6 @@ paths:
 yearbook:
   public_origin: ""  # 反代改写协议或主机时填浏览器端 HTTPS 来源，如 https://book.example；不带年报路径
   group_id: ""  # 快捷安装自动核验来源，留空即可；不查读者群籍
-  online: false  # R1 快捷部署后所有登录用户均可通过 URL 访问，无页面入口。不用改此项。
   # test_user: "你的社区登录 QQ 号"  # 仅旧版手工测试模式，不能限制快捷部署的读者
 
 webapp:

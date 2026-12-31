@@ -35,7 +35,7 @@ _FILE = re.compile(r"wall-([0-9a-f]{32})\.(?:png|part)")
 @asynccontextmanager
 async def _lifespan(app):
     try:
-        if config.YEARBOOK_ONLINE or direct_access():
+        if direct_access():
             with open_edition("") as book:
                 if (book.base / "wall" / str(_YEAR)).exists():
                     # DbManager 会自动建库建表，不能把新建的空表当作旧附件已无引用的依据。

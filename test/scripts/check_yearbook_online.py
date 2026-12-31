@@ -56,22 +56,25 @@ def package(work, release, review):
 
 
 def check_legacy(work):
-    # 单独执行配置读取，不冻结本进程稍后要用的合成站点配置。
-    for section in ({}, {'online': 'true'}, {'online': 1}, {'online': False},
-                    {'online': True, 'test_user': AUTHOR}, {'online': True, 'test_user': None},
-                    {'test_user': AUTHOR}, {'online': 'false', 'test_user': AUTHOR},
-                    *({'online': False, 'test_user': bad} for bad in (True, 0, -1, 1.0, [AUTHOR], '１２３', '01'))):
+    # 单独执行配置读取，不冻结本进程稍后要用的合成站点配置；online 键一律忽略。
+    cases = [({}, None), ({'online': 'true'}, None), ({'online': 1}, None), ({'online': False}, None),
+             ({'online': True, 'test_user': AUTHOR}, AUTHOR), ({'online': True, 'test_user': None}, None),
+             ({'test_user': AUTHOR}, AUTHOR), ({'online': 'false', 'test_user': AUTHOR}, AUTHOR)]
+    cases += [({'online': False, 'test_user': bad}, None) for bad in (True, 0, -1, 1.0, [AUTHOR], '１２３', '01')]
+    for section, expected in cases:
         cfg = write_config(str(work), **({'yearbook': section} if section else {}))
         with patch.dict(os.environ, BOTERO_CONFIG=cfg):
             settings = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'core/config.py'))
-        assert settings['YEARBOOK_ONLINE'] is False
+        assert 'YEARBOOK_ONLINE' not in settings
         assert settings['YEARBOOK_ROOT'] == work / 'server_data/yearbook/live'
-        assert not settings['YEARBOOK_TEST_USER']
+        assert settings['YEARBOOK_TEST_USER'] == expected
+        assert settings['YEARBOOK_DIRECT_ALLOWED'] is (expected is not None or 'test_user' not in section)
     for account in (AUTHOR, int(AUTHOR)):
         cfg = write_config(str(work), yearbook=dict(online=False, test_user=account))
         with patch.dict(os.environ, BOTERO_CONFIG=cfg):
             settings = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'core/config.py'))
-        assert settings['YEARBOOK_ONLINE'] is False and settings['YEARBOOK_TEST_USER'] == AUTHOR
+        assert 'YEARBOOK_ONLINE' not in settings and settings['YEARBOOK_TEST_USER'] == AUTHOR
+        assert settings['YEARBOOK_DIRECT_ALLOWED'] is True
 
 
 def check_preview(fixture, work):
@@ -81,13 +84,11 @@ def check_preview(fixture, work):
     from webapp.yearbook import access
 
     http = fixture.http
-    with patch.object(config, 'YEARBOOK_ONLINE', False), patch.object(access, 'Release', side_effect=AssertionError('未授权不能读包')):
+    fixture.apply('inactive')
+    with patch.object(access, 'Release', side_effect=AssertionError('未授权不能读包')):
         for path in (PAGE, STATS, EDITION, fixture.originals[0]):
             get(http, path, 404)
         assert http.get('/api/nav', headers=auth(READER)).status_code == 200
-    fixture.apply('inactive')
-    for path in (PAGE, STATS, EDITION, fixture.originals[0]):
-        get(http, path, 404)
     fixture.apply('a')
     legacy = work / 'preview'
     record, image = build_release(legacy, 'a')
@@ -117,9 +118,8 @@ def check_invalid(root, source):
     info = read(manifest)
     with patch.object(config, 'IMAGE_ROOT', root.parent):
         cli('status', fail=True)
-    with patch.object(config, 'YEARBOOK_ONLINE', False):
-        upload('check', source, 0)
-        upload('activate', source, 0, fail=True)
+    upload('check', source, 0)
+    upload('activate', source, 0, fail=True)
     upload('activate', source, 0, checksum='0' * 64, fail=True)
     transfer.write_bytes(b'{"year":2026,' + original[1:])
     upload('activate', source, 0, fail=True)
@@ -348,7 +348,7 @@ def check_quick(fixture, source):
         raise AssertionError('快捷部署错误放行')
 
     assert config.DEFAULT_GROUP_ID is None and int(READER) not in config.SUPER_USER
-    with patch.multiple(config, YEARBOOK_ROOT=root, YEARBOOK_GROUP_ID='', YEARBOOK_ONLINE=False), \
+    with patch.multiple(config, YEARBOOK_ROOT=root, YEARBOOK_GROUP_ID=''), \
             patch.object(deploy, 'TRANSFER_SHA256', digest(source / 'transfer.json')):
         refused()
         for name in ('../outside', '/release/unsafe', 'release/../outside', 'transfer.json', 'release/link'):
@@ -366,8 +366,6 @@ def check_quick(fixture, source):
         with patch.object(deploy, 'PACKAGE_SHA256', digest(archive)):
             with patch.object(config, 'YEARBOOK_GROUP_ID', '42'):
                 refused()
-            with patch.object(config, 'YEARBOOK_ONLINE', True):
-                refused()
             with patch.object(config, 'IMAGE_ROOT', inbox):
                 refused()
             with patch.object(config, 'YEARBOOK_ROOT', inbox):
@@ -376,7 +374,7 @@ def check_quick(fixture, source):
             refused()
             nested.unlink()
             state = deploy.deploy()
-            assert state['direct'] and not state['online'] and cli('status') == state
+            assert state['direct'] and cli('status') == state
             gate = root / 'gate.json'
             before = gate.read_bytes()
             archive.rename(nested)
@@ -396,8 +394,6 @@ def check_quick(fixture, source):
                     get(http, path, 200, uid)
             for path in (PAGE, EDITION, fixture.originals[0]):
                 get(http, path, 302 if path == PAGE else 401, None)
-            with patch.object(config, 'YEARBOOK_ONLINE', True):
-                assert 'X-Yearbook-Entry' not in get(http, EDITION).headers
             with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
                 get(http, PAGE, 200, OTHER)
             with patch.object(config, 'YEARBOOK_GROUP_ID', '42'):
@@ -434,6 +430,7 @@ def check_quick(fixture, source):
 def check_online(fixture, work):
     from core import config
     from scripts import manage_yearbook as manager
+    from webapp.app import app
     from webapp.yearbook.release import Release
 
     root = work / 'deployment'
@@ -450,28 +447,30 @@ def check_online(fixture, work):
     next_source = package(work, fixture.releases['b'], 2)
     check_invalid(root, source)
     check_quick(fixture, source)
-    with patch.object(config, 'YEARBOOK_ONLINE', False):
-        upload('activate', source, 0, fail=True)
-        with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
-            state = upload('activate', source, 0)
-            assert state['direct_test'] and not state['online'] and AUTHOR not in json.dumps(state)
-            assert cli('status') == state
-            for path in (PAGE, EDITION, STATS, API + '/me', API + '/chapters/00', media,
-                         export, API + '/wall', API + '/challenges/current', API + '/souvenirs'):
-                get(http, path)
-                get(http, path, 302 if path == PAGE else 401, None)
-                for uid in (OTHER, READER):
-                    get(http, path, 404, uid)
-            assert 'X-Yearbook-Entry' not in get(http, EDITION).headers
-            get(http, PAGE + '?test_user=' + OTHER, 404, OTHER)
-            assert http.put(API + '/wall/me', headers=auth(OTHER), json={}).status_code == 404
-            assert http.post(API + '/challenges', headers=auth(READER), json={}).status_code == 404
-            assert http.get('/api/nav', headers=auth(OTHER)).status_code == 200
-        get(http, PAGE, 404)
+    # 旧手工启用只在配置单个 test_user 时可用；未配置时直接拒绝。
+    upload('activate', source, 0, fail=True)
+    with patch.object(config, 'YEARBOOK_TEST_USER', AUTHOR):
+        state = upload('activate', source, 0)
+        assert state['direct_test'] and AUTHOR not in json.dumps(state)
+        assert cli('status') == state
+        for path in (PAGE, EDITION, STATS, API + '/me', API + '/chapters/00', media,
+                     export, API + '/wall', API + '/challenges/current', API + '/souvenirs'):
+            get(http, path)
+            get(http, path, 302 if path == PAGE else 401, None)
+            for uid in (OTHER, READER):
+                get(http, path, 404, uid)
+        assert 'X-Yearbook-Entry' not in get(http, EDITION).headers
+        get(http, PAGE + '?test_user=' + OTHER, 404, OTHER)
+        assert http.put(API + '/wall/me', headers=auth(OTHER), json={}).status_code == 404
+        assert http.post(API + '/challenges', headers=auth(READER), json={}).status_code == 404
+        assert http.get('/api/nav', headers=auth(OTHER)).status_code == 200
+    get(http, PAGE, 404)
     print('ok: 单账号直链、无入口、跨号读写隔离和取消测试')
-    # 显式转为正式开放，只改配置，不重装同一版。
+    # 正式站任何账号都不发首页展示许可；以下复验、换版与封存演练用预览语境让全体账号可读。
+    config.YEARBOOK_TEST_USER = AUTHOR
+    app.state.yearbook_preview = True
     state = cli('status')
-    assert state['online'] and not state['direct_test']
+    assert state['direct_test'] and not state['direct']
     serial = state['serial']
     assert cli('check', '--expected', serial) == state
     assert state['active'] == fixture.version and state['min_review'] == 1
@@ -482,17 +481,9 @@ def check_online(fixture, work):
     installed.write_bytes(image)
     upload('activate', source, serial, fail=True)
     upload('activate', next_source, 0, fail=True)
-    for path in (EDITION, STATS, media, export):
-        get(http, path, 401, None)
-    get(http, PAGE, 302, None)
-    for uid in (AUTHOR, OTHER, READER):
-        get(http, PAGE, 200, uid)
-        edition = get(http, EDITION, 200, uid)
-        assert edition.json()['revision'] == state['active']
-        assert edition.headers['X-Yearbook-Entry'] == '1'
-        assert get(http, API + '/me', 200, uid).json()['nickname'] == ('' if uid == READER else '小舟')
-        assert get(http, media, 200, uid).content == get(http, export, 200, uid).content == image
-    print('ok: 三账号登录同版，页面、本人、图片与受保护下载；匿名直链 302/401')
+    assert get(http, EDITION).headers['X-Yearbook-Entry'] == '1'
+    assert get(http, API + '/me').json()['nickname'] == '小舟'
+    assert get(http, media, 200).content == get(http, export, 200).content == image
 
     # 在旧图字节已读取、尚未返回时，走真实 CLI 切换成另一份独立审核的包。
     ready, resume = Event(), Event()
@@ -547,7 +538,7 @@ def check_online(fixture, work):
         upload('activate', fresh, serial, fail=True)
     state = cli('status')
     assert state['pending'] == f"activate:{updated['active']}" and not state['active']
-    cfg = write_config(str(work / 'restart'), yearbook=dict(group_id=GROUP, online=True),
+    cfg = write_config(str(work / 'restart'), yearbook=dict(group_id=GROUP, test_user=str(AUTHOR)),
                        paths=dict(yearbook=str(root), db=str(config.DB_PATH), donate=str(work / 'donate')))
     restarted = subprocess.check_output([sys.executable, manager.__file__, 'status'],
                                         env=dict(os.environ, BOTERO_CONFIG=cfg), timeout=30)

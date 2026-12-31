@@ -201,7 +201,7 @@ class Fixture:
         if self.state != 'active':
             release = dict(active=None, manifest_sha256=None, authors={}, people={})
         gate = dict(year=2026, group_id=p0.GROUP, serial=self.serial, min_review=int(self.state != 'inactive'),
-                    pending=None, **release)
+                    pending=None, direct=True, **release)
         tmp = self.root / 'gate.tmp'
         p0.write_json(tmp, {} if self.fault else gate)
         tmp.replace(self.root / 'gate.json')
@@ -254,7 +254,7 @@ def setup(tmp, *, port=p0.PORT, public_origin=None):
     root = work / 'yearbook'
     (work / 'donate').mkdir()
     site = f'http://{p0.HOST}:{port}'
-    yearbook = dict(group_id=p0.GROUP, online=True)
+    yearbook = dict(group_id=p0.GROUP)
     if public_origin is not None:
         yearbook['public_origin'] = public_origin
     os.environ['BOTERO_CONFIG'] = write_config(

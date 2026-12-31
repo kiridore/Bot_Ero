@@ -303,7 +303,7 @@ def _tk_review(work, monkeypatch):
         assert not any(work.approved().values())
         click('整本预览')
         text = next(w for w in widgets(root.grab_current()) if isinstance(w, ui.tk.Text))
-        assert 'yearbook.online: false' in text.get('1.0', 'end')
+        assert 'yearbook.group_id 与批次一致' in text.get('1.0', 'end') and 'yearbook.online' not in text.get('1.0', 'end')
         click('关闭结果')
         click('生成正式包')
         click('关闭结果')

@@ -33,7 +33,7 @@ def direct_access() -> bool:
 
 
 def _needs_direct(user_id: str):
-    return not _preview.get() and not config.YEARBOOK_ONLINE and user_id != config.YEARBOOK_TEST_USER
+    return not _preview.get() and user_id != config.YEARBOOK_TEST_USER
 
 
 async def _reader(request: Request, user_id: Annotated[str, Depends(get_current_user_id)]):

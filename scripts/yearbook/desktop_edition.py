@@ -30,7 +30,7 @@ def result_text(action, result):
         lines.extend(['待审文件：' + result['candidates'], '尚未导入。核对差异后再导入，不自动选入。'])
     elif action == 'preview':
         lines.extend(['仅供本机验收。未启动服务，不更改站点或已启用版本。',
-                      '另用隔离配置（含独立测试库），yearbook.group_id 与批次一致，yearbook.online: false，',
+                      '另用隔离配置（含独立测试库），yearbook.group_id 与批次一致，',
                       'paths.yearbook: ' + str(Path(result['path']) / 'reader'),
                       '在项目根运行（Bash）：',
                       'BOTERO_CONFIG="隔离配置文件路径" python -m webapp --yearbook-preview --host 127.0.0.1',

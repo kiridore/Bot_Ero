@@ -32,8 +32,7 @@
 | `paths` | `yearbook` | ❌ | 默认 `<bot.python_data_path>/yearbook/live`。年报独立私有根（版次、受控资源、留言附件、封存快照、收藏文件），不得指向制作库、输入或公开挂载 |
 | `yearbook` | `public_origin` | ❌ | 反代改写主机或协议时填一个 HTTPS 站点根地址；缺省或空串按请求地址校验，错配仅拒绝正式年报写入。[部署与回滚](../docs/yearbook-deployment.md#反向代理下的留言和挑战) |
 | `yearbook` | `group_id` | ❌ | 快捷安装从独立核验的 R1 读取，显式填写须与包相符。不查读者群籍。`python -m webapp --yearbook-preview --host 127.0.0.1` 仅供本机验收；正式开放后社区登录即读共同内容；[操作与权限](../specs/yearbook-data.md) |
-| `yearbook` | `online` | ❌ | 默认 `false`。快捷部署后所有已登录用户可从 URL 直达，无页面入口。旧手工正式版才使用 `true` 开关显示入口；[部署与停供](../docs/yearbook-deployment.md) |
-| `yearbook` | `test_user` | ❌ | 仅旧手工测试版配合显式 `online: false` 指定一个登录账号；执行快捷部署后此键不限制读者。 |
+| `yearbook` | `test_user` | ❌ | 仅旧手工测试模式指定一个登录账号；执行快捷部署后此键不限制读者。 |
 | `webapp` | `host` / `port` | ❌ | `0.0.0.0` / `8765` |
 | `auth` | `salt` | ✅ | 登录密钥盐（HMAC；bot 生成与 webapp 验证共用） |
 | | `old_salts` | ❌ | 换盐后旧盐列表，旧密钥无感迁移 |

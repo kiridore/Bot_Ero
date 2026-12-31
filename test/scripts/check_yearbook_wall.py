@@ -178,9 +178,11 @@ def check(fixture):
     orphan.write_bytes(b"incomplete")
     unrelated = directory / ("b" * 32 + ".png")
     unrelated.touch()
-    # 走真实应用嵌套路由生命周期；关闭不探测目录，版次或 DB 异常不清理、不阻塞社区。
-    with patch.object(config, "YEARBOOK_ONLINE", False), patch.object(wall, "open_edition") as opened, TestClient(app):
+    # 走真实应用嵌套路由生命周期；停供不探测目录，版次或 DB 异常不清理、不阻塞社区。
+    fixture.apply("inactive")
+    with patch.object(wall, "open_edition") as opened, TestClient(app):
         opened.assert_not_called()
+    fixture.apply("b")
     with patch.object(config, "DB_PATH", root / "missing.db"), TestClient(app):
         assert orphan.exists() and not config.DB_PATH.exists()
     with patch.object(config, "DB_PATH", root / "empty.db"):
