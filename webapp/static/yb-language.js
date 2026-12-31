@@ -6,9 +6,8 @@
 
   function heading(root, page, ui) {
     root.classList.add(css + (page.key === 'A07' ? 'page' : 'entry'));
-    root.append(ui.el('h2', '', page.title));
-    if (page.lead) root.append(ui.stat('p', css + 'intro', page.lead));
-    if (page.note) root.append(ui.el('p', css + 'note', page.note));
+    root.append(ui.el('p', css + 'kicker', page.key === 'A07' ? '我们的 2026　／　群聊文化' : '板油大辞典　／　词条'),
+      ui.el('h2', '', page.title), ui.stat('p', css + 'intro', page.lead), ui.el('p', css + 'note', page.note));
   }
 
   function entryLink(item, ui, label = item.label) {
@@ -49,7 +48,7 @@
     root.append(tools, controls, status);
     if (ui.partialMonth) root.append(el('p', css + 'note', ui.partialMonth));
     root.append(cloud, el('p', css + 'note',
-      '至少两人用过、合计至少三次，按次数取前 300 个词。字越大，用得越多。'), directory);
+      '在这段时间里，至少两人用过、合计出现三次以上的词才进词云。按次数取前 300 个，字越大，用得越多。'), directory);
     let key = 'words', start = 1, end = 12;
 
     function showResults(append = false) {
@@ -165,7 +164,7 @@
     if (!months.length) return;
     const {el} = ui;
     root.append(el('h3', '', '每月热门词'), el('p', css + 'note',
-      '最高频词是当月用得最多的词。代表词在这个月比平时更常用。'));
+      '最高频词是当月出现次数最多的词。代表词不一定用得最多，但这个月用得比其他月份更频繁。'));
     if (ui.partialMonth && !block(page, 'words')) root.append(el('p', css + 'note', ui.partialMonth));
     if (months.some(month => month.items.some(item => item.key === 'relative'))) {
       const method = el('details');

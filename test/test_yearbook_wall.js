@@ -63,7 +63,7 @@ async function test() {
   window.YearbookViews.E02(root, {}, ui);
   await tick();
   assert.match(root.textContent, /年鉴读者·同名/);
-  assert.match(root.textContent, /每人一条，所有登录用户可见。封存前可修改或删除。/);
+  assert.match(root.textContent, /每人可以留一条。登录后大家都能看到。封存前可以修改或删除。/);
   assert.match(root.textContent, /不勾选也能发表。改了文字或配图.*重新勾选/);
   assert.equal(consent().checked, false);
   for (const [value, valid] of [['  \n', false], ['🌿'.repeat(1001), false], ['🌿'.repeat(1000), true]]) {
@@ -148,9 +148,7 @@ async function testSummary() {
     {kind: 'card', chapter: 'B14', label: '个人年度总结图', templates: ['精装年鉴', '纪念票根', '万家灯火'],
       titles: ['目录旧称号'], fields, export_url: '/card', mime: 'image/png'},
     {kind: 'report', chapter: 'B14', label: '个人报告收藏版', mime: 'application/pdf'},
-    {kind: 'page', chapter: 'B14', label: '旧单页', mime: 'image/png'},
-    {kind: 'poster', label: '词云', mime: 'image/png', export_url: '/words'},
-    {kind: 'poster', label: '群聊', mime: 'image/png', export_url: '/group'}
+    {kind: 'page', chapter: 'B14', label: '旧单页', mime: 'image/png'}
   ];
   for (const key of ['B14', 'T07']) {
     const root = new Element('section');
@@ -179,15 +177,9 @@ async function testSummary() {
     window.YearbookViews[key](root, {}, ui);
     await tick();
     assert.match(root.textContent, /个人年度总结图/);
-    assert.doesNotMatch(root.textContent, /我的 2026 ·|选择版式/);
     assert.equal(root.textContent.includes('14 / 14'), key === 'B14');
-    assert.ok(root.nodes().some(el => el.tag === 'fieldset' && el['aria-label'] === '总结图版式'));
     assert.match(root.textContent, /分享后无法远程收回/);
     assert.match(root.textContent, /保存个人报告收藏版 · PDF/);
-    if (key === 'T07') {
-      assert.match(root.textContent, /纪念海报 · PNG词云群聊/);
-      assert.ok(root.nodes().some(el => el.textContent === '词云' && el['aria-label'] === '保存词云 · PNG'));
-    }
     assert.doesNotMatch(root.textContent, /旧单页|本页分享图|单页分享图|年度称号|目录旧称号/);
     assert.ok(!root.nodes().some(el => el.tag === 'select'));
     const buttons = name => root.nodes().filter(el => el.tag === 'button' && el.textContent === name);

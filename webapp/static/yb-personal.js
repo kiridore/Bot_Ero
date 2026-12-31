@@ -105,7 +105,7 @@
 
   function block(ui, data) {
     const group = ui.el('div', prefix + 'group');
-    if (data.title && !(data.key === 'moments' && data.items?.[0]?.clip)) group.append(ui.el('h3', '', data.title));
+    if (data.title) group.append(ui.el('h3', '', data.title));
     if (data.note) group.append(ui.el('p', prefix + 'note', data.note));
     const list = ui.el('div', prefix + 'items');
     for (const item of data.items || []) {
@@ -279,12 +279,12 @@
     const spread = ui.el('div', prefix + 'spread');
     const copy = ui.el('div', prefix + 'copy');
     const art = ui.el('div', prefix + 'art');
-    const headline = key === 'B02' && data.lead;
+    const kicker = ui.el('h2', prefix + 'topic', data.title);
     const lead = ['B02','B03','B04','B06','B08','B11','B13'].includes(key) ? ui.stat : ui.el;
-    const intro = lead(headline ? 'h2' : 'p', prefix + (data.lead === '群体视角' ? 'note' : 'lead'), data.lead || '');
+    const intro = lead('p', prefix + (data.lead === '群体视角' ? 'note' : 'lead'), data.lead || '');
     const note = ui.el('p', prefix + 'note', data.note || '');
     let rest = blocks;
-    if (!headline) copy.append(ui.el('h2', prefix + 'topic', data.title));
+    copy.append(kicker);
     if (key === 'B01') {
       if (ui.personal.avatar) {
         const portrait = ui.el('img', prefix + 'avatar');
@@ -328,7 +328,7 @@
       const method = ui.el('details', prefix + 'more');
       method.append(ui.el('summary', '', '倍数怎么算？'), note);
       copy.append(method);
-    } else if (data.note && key !== 'B01') copy.append(note);
+    } else if (data.note) copy.append(note);
     if (key === 'B07') copy.append(ui.button('去板油大辞典', () => ui.go('A07')));
     if (key === 'B13') copy.append(ui.button('查看个人年度总结图', () => {
       root.nextElementSibling?.focus({preventScroll:true});
@@ -347,7 +347,7 @@
     spread.append(copy);
     if (art.childElementCount) spread.append(art);
     const foot = ui.el('div', prefix + 'foot');
-    foot.append(ui.el('span', '', key.slice(1) + ' / 14'));
+    foot.append(ui.el('span', '', '我的 2026　·　' + key.slice(1) + ' / 14'));
     page.append(spread, foot);
     root.append(page);
     if (!['B03','B04','B05'].includes(key) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

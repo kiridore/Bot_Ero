@@ -70,10 +70,6 @@ function setup(choice, count = 20) {
   const {root, calls, saved} = none;
   root.button('综合挑战').click();
   assert.match(root.textContent, /四类公共题轮流出，不含个人题/);
-  assert.doesNotMatch(root.textContent, /回忆录 · 2026|选一场挑战|本局题量|选题方式/);
-  assert.match(root.textContent, /猜月份难度/);
-  assert.deepEqual(root.all().filter(n => n.tag === 'fieldset').map(n => n['aria-label'] || n.children[0].textContent),
-    ['挑战类型', '选题方式', '本局题量', '猜月份难度']);
   assert.equal(root.button('10 题')['aria-pressed'], 'true');
   root.button('困难 · 十二选一').click();
   root.button('随机挑战').click();

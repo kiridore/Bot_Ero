@@ -8,8 +8,8 @@
     const note = text => el('p', 'note', text);
     const button = (text, click) => ui.button(text, click, prefix + 'button');
     const page = el('article', 'page');
-    page.append(el('h2', 'title', data.title));
-    if (data.lead) page.append(ui.stat('p', prefix + 'lead', data.lead));
+    page.append(el('div', 'folio', '小埃的 2026　/　' + data.key.slice(1)),
+      el('h2', 'title', data.title), ui.stat('p', prefix + 'lead', data.lead));
     if (data.note) page.append(note(data.note));
     const blocks = data.blocks || [];
     const mine = new Map(blocks.find(b => b.key === 'mine')?.items.map(i => [i.label, i.value]));
@@ -68,7 +68,7 @@
     }
 
     function chart(parent, views, git) {
-      const box = section(parent, git ? views[0] : {title: '指令与群聊消息'});
+      const box = section(parent, git ? views[0] : {title: '大家给我发指令时，群里有多热闹？'});
       const controls = el('div', 'controls');
       const readout = el('output', 'readout');
       const grid = el('div', 'grid');
@@ -88,7 +88,7 @@
         const items = views[view].items;
         const max = Math.max(1, ...items.map(i => i.values[metric]));
         const selected = items.includes(picked) ? picked : items.find(i => i.values[metric] === max) || items[0];
-        legend.textContent = `颜色越深，${modes[metric]}越多。记录不满一天也按实际数量算，斜线表示未覆盖。`;
+        legend.textContent = `颜色越深，${modes[metric]}越多。记录不满一天也按实际数量算，斜线表示未覆盖。点击或用方向键查看两项数据。`;
         if (views[view].key === 'months' && ui.partialMonth) legend.textContent += ui.partialMonth;
         grid.replaceChildren();
         const fmt = (value, unit) => value == null ? '未覆盖' : value + unit;
@@ -158,7 +158,7 @@
     }
 
     const technical = el('details', 'technical');
-    technical.append(el('summary', 'branch-title', '代码规模、版本与提交日历'));
+    technical.append(el('summary', 'branch-title', '展开技术细节 · 规模、版本和提交日历'));
     for (const b of blocks) {
       switch (b.key) {
         case 'ranks': ranks(b); break;

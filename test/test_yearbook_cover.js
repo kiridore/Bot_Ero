@@ -106,7 +106,8 @@ assert.deepEqual(index.all("button").map(n => n.textContent.slice(0, 3).trim()),
 assert.match(index.textContent, /B14\s+个人年度总结图/);
 render("E01");
 assert.equal(root.all('h2')[0].textContent, '今年辛苦了，现在可以休息一下哦');
-assert.doesNotMatch(root.textContent, /无回放|小埃|写在最后/);
+assert.match(root.textContent, /写在最后/);
+assert.doesNotMatch(root.textContent, /无回放|小埃/);
 assert.equal(root.all("img").length, 20);
 const sourceButton = root.click(caption);
 assert.equal(replay.key, clip);

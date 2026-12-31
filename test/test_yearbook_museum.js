@@ -43,7 +43,6 @@ function render(key, blocks, partialMonth = cutoff) {
 
 test('四个展柜排序保留并列和不可见藏品留下的名次', () => {
   const front = render('A08', [halls, ...cabinet]);
-  assert.doesNotMatch(front.textContent, /文化篇|收藏展|点小图|点大图/);
   front.find('yb-museum-tabs').children.forEach((tab, i) => {
     tab.onclick();
     const ranks = front.find('yb-museum-tray').children.map(tile => tile.firstChild.text);

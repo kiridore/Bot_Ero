@@ -42,14 +42,14 @@
     status.setAttribute('role', 'status');
     const fieldset = name => {
       const node = el('fieldset');
-      node.setAttribute('aria-label', name);
+      node.append(el('legend', '', name));
       panel.append(node);
       return node;
     };
-    if (inReport) panel.append(el('p', cls('kicker'), '14 / 14'));
+    if (inReport) panel.append(el('p', cls('kicker'), '我的 2026 · 14 / 14'));
     panel.append(el('h2', '', item.label));
     let template = item.templates[0], generation = 0, visible = false, preview;
-    const choices = fieldset('总结图版式');
+    const choices = fieldset('选择版式');
     const buttons = item.templates.map(name => {
       const tab = button(name, () => {
         if (template === name) return;
@@ -95,7 +95,7 @@
     save.disabled = true;
     const retry = button('重新预览', () => update());
     retry.hidden = true;
-    panel.append(el('p', cls('note'), '仅影响这张图，不改个人报告。分享后无法远程收回。'), save, retry, status);
+    panel.append(el('p', cls('note'), '只改这张图，不改个人报告。保存前请核对，分享后无法远程收回。'), save, retry, status);
     box.append(frame, panel);
     root.append(box);
 
@@ -150,13 +150,12 @@
     signal.addEventListener('abort', () => { observer.disconnect(); clear(); }, {once: true});
   }
 
-  function downloads(root, items, ui, grouped = false) {
+  function downloads(root, items, ui) {
     const row = ui.el('div', cls('links'));
     for (const item of items) {
       const format = {'application/pdf':'PDF', 'image/png':'PNG', 'text/html':'HTML'}[item.mime];
       const label = item.kind === 'collection' ? item.label : `${item.label} · ${format}`;
-      const action = `保存${label}`;
-      const button = ui.button(grouped ? item.label : action, async () => {
+      const button = ui.button(`保存${label}`, async () => {
         button.disabled = true;
         try {
           await ui.download(item.export_url, `2026-${item.label}`);
@@ -164,10 +163,6 @@
           if (!ui.signal.aborted) button.disabled = false;
         }
       });
-      if (grouped) {
-        button.setAttribute('aria-label', action);
-        button.className = cls('download');
-      }
       row.append(button);
     }
     if (items.length) root.append(row);
@@ -194,24 +189,23 @@
     const shelf = ui.el('div', cls('shelf'));
     root.append(shelf);
     load(shelf, ui, (items, notice) => {
-      shelf.append(ui.el('h1', '', '纪念品'),
-        ui.el('p', cls('note'), '不保留生成或下载记录。已保存的文件无法远程收回。'));
-      for (const [kind, heading] of [['poster','纪念海报'], ['card'],
-        ['report','个人报告'], ['certificate','获奖证书'], ['collection','群体离线收藏版']]) {
+      shelf.append(ui.el('h1', '', '纪念品收藏页'),
+        ui.el('p', cls('note'), '这里不保留生成或下载记录。已保存的文件无法远程收回。'));
+      for (const [kind, heading] of [['poster','我们的纪念海报'], ['card'],
+        ['report','我的个人报告'], ['certificate','我的获奖证书'], ['collection','群体离线收藏版']]) {
         const works = items.filter(item => item.kind === kind);
         if (!works.length && kind !== 'collection') continue;
         const area = ui.el('section');
         shelf.append(area);
         if (kind === 'card') editor(area, works[0], ui);
         else {
-          const grouped = works.length > 1 && works.every(item => item.mime === 'image/png');
-          area.append(ui.el('h2', '', heading + (grouped ? ' · PNG' : '')));
+          area.append(ui.el('h2', '', heading));
           if (kind === 'collection') {
             const unavailable = notice ? '目前没有可下载的群体收藏版。' : '群体收藏版将在留言封存、核对后另行发布。';
             area.append(ui.el('p', cls('note'), works.length ?
               '精装册和互动版保存后都能离线阅读。' : unavailable));
           }
-          downloads(area, works, ui, grouped);
+          downloads(area, works, ui);
         }
       }
       shelf.append(ui.el('h2', '', '挑战成绩单'), ui.el('p', cls('note'), '请在答完题后保存成绩单，离开成绩页就不能补领了。'),

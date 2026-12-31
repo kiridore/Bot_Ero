@@ -56,6 +56,13 @@
   filter: none;
 }
 :root[data-theme="mono"] .yb-cover-view img { filter: none; }
+.yb-cover-mark {
+  display: flex;
+  align-items: center;
+  color: var(--seal);
+  font: 600 15px var(--song);
+  letter-spacing: .25em;
+}
 
 /* 精装封面 */
 .yb-cover-scene {

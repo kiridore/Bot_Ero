@@ -28,11 +28,6 @@
   color: var(--accent-ink);
   margin: 0 0 1.2em;
 }
-.yb-personal-copy:not(:has(> .yb-personal-lead)) > .yb-personal-topic {
-  font: 600 clamp(25px, 3.1vw, 44px)/1.4 var(--serif);
-  margin-bottom: .65em;
-  letter-spacing: 0;
-}
 .yb-personal-lead { margin: 0 0 .6em; font: 600 clamp(28px, 3.5vw, 50px)/1.43 var(--serif); text-wrap: balance; }
 .yb-personal-note { margin: 1em 0 0; font-size: 15px; line-height: 1.85; color: var(--ink-soft); }
 .yb-personal-foot { margin: 5svh auto 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; }
@@ -48,7 +43,6 @@
 .yb-personal-avatar { width: 80px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; vertical-align: middle; margin-right: 1em; }
 .yb-personal-name { font-size: 1.25em; }
 .yb-personal-B01 .yb-personal-lead { margin: .55em 0; }
-.yb-personal-B02 .yb-personal-lead { word-break: keep-all; }
 .yb-personal-B01 .yb-personal-copy > button {
   color: var(--paper-card);
   background: var(--accent-ink);

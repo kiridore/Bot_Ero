@@ -40,7 +40,6 @@ const growth = render('C03', [
 ]);
 const [detail] = growth.all('details');
 assert.ok(!detail.open);
-assert.doesNotMatch(growth.textContent, /小埃的 2026|展开技术细节/);
 assert.match(growth.textContent, /新增7 行删除3 行/);
 assert.doesNotMatch(detail.textContent, /新增7 行|删除3 行/);
 assert.match(detail.textContent, /测试8 行/);
@@ -53,7 +52,7 @@ const work = [
 const page = render('C02', work);
 assert.ok(page.all('details')[0].textContent.includes(partial));
 const chart = page.all('section')[1];
-assert.match(chart.textContent, /指令与群聊消息/);
+assert.match(chart.textContent, /大家给我发指令时，群里有多热闹？/);
 assert.ok(chart.textContent.includes(partial));
 chart.button('按日').click();
 assert.ok(!chart.textContent.includes(partial));

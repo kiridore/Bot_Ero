@@ -169,7 +169,7 @@
     const end = ui.el("div", "yb-cover-view yb-cover-end");
     const farewell = ui.el("h2", "", "今年辛苦了，");
     farewell.append(ui.el("span", "", "现在可以休息一下哦"));
-    end.append(moments(data, ui), portraits(data, ui), farewell);
+    end.append(ui.el("span", "yb-cover-mark", "写在最后"), moments(data, ui), portraits(data, ui), farewell);
     if (ui.edition.chapters.includes("E02")) end.append(ui.button("去留言墙", () => ui.go("E02"), "yb-cover-start"));
     root.append(end);
   }

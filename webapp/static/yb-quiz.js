@@ -12,14 +12,16 @@
   function quiz(root, data, ui) {
     const {button, signal, el} = ui;
     const page = el('article', prefix + 'page');
-    const heading = el('h2', prefix + 'title', '年度回忆挑战');
+    const header = el('header', prefix + 'header');
+    const heading = el('h2', '', '年度回忆挑战');
     const main = el('div', prefix + 'panel');
     main.tabIndex = -1;
     const note = text => el('p', prefix + 'note', text);
     const action = (label, fn) => button(label, fn, prefix + 'action');
     const status = el('div', prefix + 'status');
     status.setAttribute('role', 'status');
-    page.append(heading, status, main);
+    header.append(el('span', '', '回忆录 · 2026'), heading);
+    page.append(header, status, main);
     root.append(page);
     let kind = ui.choice === 'D05' ? 'D05' : 'D00';
     let size = 10, mode = 'fixed', difficulty = 'normal';
@@ -77,10 +79,9 @@
       if (size > count) size = count >= 10 ? 10 : 5;
       const details = el('div', prefix + 'settings');
       let nextFocus;
-      function group(title, items, selected, set, showTitle = false) {
+      function group(title, items, selected, set) {
         const field = el('fieldset');
-        if (showTitle) field.append(el('legend', '', title));
-        else field.setAttribute('aria-label', title);
+        field.append(el('legend', '', title));
         const row = el('div', prefix + 'row');
         for (const [key, label, disabled] of items) {
           const btn = button(label, () => { set(key); menu(key); });
@@ -92,7 +93,7 @@
         field.append(row);
         return field;
       }
-      const categories = group('挑战类型', Object.entries(names), kind, v => { kind = v; size = 10; });
+      const categories = group('选一场挑战', Object.entries(names), kind, v => { kind = v; size = 10; });
       categories.className = prefix + 'categories';
       if (kind === 'D05') details.append(note('题目只用你的记录。不答题也能看个人报告。'));
       if (kind === 'D00') details.append(note('四类公共题轮流出，不含个人题。'));
@@ -102,7 +103,7 @@
         details.append(group('选题方式', [['fixed', '年度精选'], ['random', '随机挑战']], mode, v => { mode = v; }),
           group('本局题量', sizes.map(n => [n, n + ' 题', n > count]), size, v => { size = v; }));
         const months = kind === 'D00' || kind === 'D03';
-        if (months) details.append(group('猜月份难度', [['normal', '普通 · 四选一'], ['hard', '困难 · 十二选一']], difficulty, v => { difficulty = v; }, true));
+        if (months) details.append(group('猜月份难度', [['normal', '普通 · 四选一'], ['hard', '困难 · 十二选一']], difficulty, v => { difficulty = v; }));
         if (count < 20) details.append(note(`这类题共有 ${count} 道。`));
         details.append(action('开始挑战', () => {
           const body = {kind, mode, size, difficulty: months ? difficulty : 'normal'};
@@ -111,7 +112,7 @@
       }
       const layout = el('div', prefix + 'menu');
       layout.append(categories, details);
-      const nodes = [note('不限时，无提示。'), layout,
+      const nodes = [note('不限时，不给提示。'), layout,
         button('继续阅读 · 写在最后', () => ui.go('E01'))];
       if (!nextFocus) return show(...nodes);
       main.replaceChildren(...nodes);
