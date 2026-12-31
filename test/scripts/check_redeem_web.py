@@ -9,6 +9,7 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -40,7 +41,7 @@ _conn.commit()
 from fastapi.testclient import TestClient  # noqa: E402
 from core.auth import make_login_key  # noqa: E402
 from webapp.app import app  # noqa: E402
-from webapp.profile import redeem_service  # noqa: E402
+from core.db.titles import TitlesManager  # noqa: E402
 
 ME = "12345601"
 OTHER = "12345602"
@@ -128,10 +129,33 @@ r = client.post("/api/me/redeem", json={"code": "BEST-WISH-207"}, headers=MH)
 check("数字段长度错误仍报格式错", r.status_code == 400 and "格式" in r.json()["detail"])
 check("日历码段拒绝不写库", usage_rows() == ["BEST-WISH-2027", "OLD1-CODE-0001", "ONLY-YEAR-ONCE", "TEST-CODE-TEST"])
 
+# —— 年报彩蛋：只发 506，原积分和已佩戴的槽位不变 ——
+yearbook = "YEAR-BOOK-2026"
+r = client.post("/api/me/redeem", json={"code": yearbook})
+check("年报码未登录 401", r.status_code == 401)
+r = client.put("/api/me/titles/equipped", json={"title_ids": [503, 501]}, headers=MH)
+check("预先佩戴两个旧称号", r.status_code == 200)
+before = r.json()
+points = points_of(ME)
+r = client.post("/api/me/redeem", json={"code": " year-book-2026 "}, headers=MH)
+check("年报码首次兑换", r.status_code == 200 and r.json()["message"] == "兑换成功，解锁称号：「2026」", r.json())
+r = client.post("/api/me/redeem", json={"code": yearbook}, headers=MH)
+check("年报码重复兑换 400", r.status_code == 400 and "已使用" in r.json()["detail"])
+after = client.get("/api/me/titles/settings", headers=MH).json()
+check("年报只解锁稀有称号 506", after["unlocked"] == before["unlocked"] + [
+    {"id": 506, "name": "2026", "description": "2026年度总结彩蛋", "rarity": "rare", "equipped": False},
+])
+check("积分和佩戴顺序不变", points_of(ME) == points and after["equipped"] == before["equipped"])
+r = client.post("/api/me/titles/equip", json={"title_id": 506}, headers=MH)
+check("手动佩戴年报称号", r.status_code == 200 and r.json()["display_prefix"] == "「神秘·测试员·2026」")
+r = client.delete("/api/me/titles/equip/506", headers=MH)
+check("卸下后还原旧槽位", r.status_code == 200 and r.json()["equipped"] == before["equipped"])
+
 # —— 历史：含迁移前旧行、已下架码占位说明、倒序、仅本人 ——
 r = client.get("/api/me/redeem/history", headers=MH)
 items = r.json()["items"]
 codes = [it["code"] for it in items]
+check("年报历史仅一条且码为大写", [it["description"] for it in items if it["code"] == yearbook] == ["2026年度总结彩蛋"])
 check("历史含旧记录", "OLD1-CODE-0001" in codes)
 old_item = next(it for it in items if it["code"] == "OLD1-CODE-0001")
 check("下架码显示占位说明", old_item["description"] == "（已下架）")
@@ -141,22 +165,23 @@ check("他人历史隔离", r.status_code == 200 and r.json()["items"] == [])
 r = client.post("/api/me/redeem", json={"code": "TEST-CODE-TEST"}, headers=OH)
 check("另一用户可兑换同码（按用户一次性）", r.status_code == 200 and has_title(OTHER, 501))
 
-# —— 回调失败：整体回滚（占位与已写奖励都消失），可立即重试 ——
-state = {"boom": True}
+# —— 真实回调写完称号后失败，使用记录与奖励应同时回滚 ——
+unlock = TitlesManager.unlock
 
-def flaky(db, user_id):
-    db.titles.unlock(user_id, 502, commit=False)  # 先写一个用户尚未拥有的称号
-    if state["boom"]:
-        raise RuntimeError("injected callback failure")
 
-redeem_service.REDEEM_CODES["FAIL-TEST-CODE"] = {"description": "注入用", "callback": flaky}
-r = client.post("/api/me/redeem", json={"code": "FAIL-TEST-CODE"}, headers=OH)
+def fail_after_unlock(self, user_id, title_id, commit=True):
+    unlock(self, user_id, title_id, commit=commit)
+    raise RuntimeError("injected callback failure")
+
+
+with patch.object(TitlesManager, "unlock", fail_after_unlock):
+    r = client.post("/api/me/redeem", json={"code": yearbook}, headers=OH)
 check("回调失败 500", r.status_code == 500 and "失败" in r.json()["detail"])
-check("失败后占位回滚", "FAIL-TEST-CODE" not in usage_rows(int(OTHER)))
-check("失败后奖励回滚", not has_title(OTHER, 502))
-state["boom"] = False
-r = client.post("/api/me/redeem", json={"code": "FAIL-TEST-CODE"}, headers=OH)
-check("回滚后重试成功", r.status_code == 200 and usage_rows(int(OTHER)).count("FAIL-TEST-CODE") == 1)
+check("失败后占位回滚", yearbook not in usage_rows(int(OTHER)))
+check("失败后奖励回滚", not has_title(OTHER, 506))
+r = client.post("/api/me/redeem", json={"code": yearbook}, headers=OH)
+check("另一账号回滚后重试成功", r.status_code == 200 and has_title(OTHER, 506)
+      and usage_rows(int(OTHER)).count(yearbook) == 1)
 
 print(f"\n{'全部通过' if fail == 0 else f'{fail} 项失败'}")
 sys.exit(1 if fail else 0)

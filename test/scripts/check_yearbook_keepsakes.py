@@ -1,4 +1,5 @@
 """ON-08：同一份合成成品从制作到目录、跨人、撤版与下载中断。"""
+from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -52,6 +53,47 @@ def install(f):
         files[f'souvenirs/{owner}.json'] = works[key]
     f.replace_many(files)
     return works, single, raw
+
+
+def check_yearbook_title(f, card, works):
+    catalog = f'souvenirs/{f.people[AUTHOR]}.json'
+    layers = works[0]['options']
+    paths = {name: card['export_url']+'?'+urlencode(dict(template=name, fields='')) for name in layers}
+
+    def render(*ids):
+        equip_titles(AUTHOR, *ids)
+        return {name: get(f.http, path).content for name, path in paths.items()}
+
+    blank = render()
+    old = deepcopy(works)
+    for option in old[0]['options'].values():
+        option['titles'].pop('2026', None)  # 制作时三个模板共用一份字图表。
+    for edition in (works, old):
+        f.replace(catalog, edition)
+        single = render(506)
+        first, last = render(506, 55), render(55, 506)
+        for name in layers:
+            with Image.open(BytesIO(blank[name])) as a, Image.open(BytesIO(single[name])) as b:
+                delta = ImageChops.difference(a.convert('RGB'), b.convert('RGB')).getbbox()
+            y = layers[name]['title_y']
+            assert delta and y <= delta[1] < delta[3] <= y+140, (name, edition is old, delta)
+            assert first[name] != last[name]
+        assert render() == blank
+
+    # 用另一张合法字模区分“包内图优先”与“无条件使用备用图”。
+    for option in old[0]['options'].values():
+        option['titles']['2026'] = option['titles']['板油']
+    f.replace(catalog, old)
+    assert render(506) == render(55)
+    # 已有条目若指向尺寸不符的图层，仍须核验失败。
+    name = next(iter(layers))
+    option = old[0]['options'][name]
+    option['titles']['2026'] = option['portrait']
+    f.replace(catalog, old)
+    equip_titles(AUTHOR, 506)
+    get(f.http, paths[name], 503)
+    equip_titles(AUTHOR)
+    f.replace(catalog, works)
 
 
 def check(f):
@@ -115,7 +157,7 @@ def check(f):
         assert all(layer['titles'] == titles for layer in works[owner][0]['options'].values())
     listing = json.dumps(directory)
     assert all(key not in listing for key in titles.values())
-    for title in ('板油', '幸运星', '光之战士'):
+    for title in ('板油', '幸运星', '光之战士', '2026'):
         get(http, EXPORT+titles[title], 404)
         get(http, EXPORT+titles[title], 404, READER)
     for layer in layer_sets.values():
@@ -169,6 +211,7 @@ def check(f):
         assert delta and delta[1] >= y and delta[3] <= y+140
     path = url+'?'+urlencode(args)
     get(http, url+'?'+urlencode(dict(args, title='板油')), 422)
+    get(http, url+'?'+urlencode(dict(args, title='2026')), 422)
     get(http, path, 404, READER)
     guest = next(i for i in get(http, SHELF, 200, READER).json()['items'] if i['kind'] == 'card')
     assert not guest['fields'] and guest['titles'] == []
@@ -179,6 +222,7 @@ def check(f):
     equip_titles(AUTHOR)
     assert get(http, SHELF).json() == directory
     assert get(http, guest_path, 200, READER).content == guest_png
+    check_yearbook_title(f, card, works['owner'])
     for uid in (HIGH, SINGLE, IMAGE, READER):
         own = get(http, SHELF, 200, uid).json()['items']
         assert [i['kind'] for i in own if i['chapter'].startswith('B')] == ['card', 'report']

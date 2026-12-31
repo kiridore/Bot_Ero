@@ -1,6 +1,7 @@
 """同一版次下的纪念品目录、本人名片合成与受控下载。"""
 from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -148,7 +149,13 @@ def _card(book, work, template, titles, fields):
     for title in titles:
         if title in layers.titles:
             mask = layer(layers.titles[title], (640, 140)).getchannel('A')
-            masks.append(mask.crop(mask.getbbox()))
+        elif title == '2026' and layers.titles:
+            # R1 制包早于彩蛋；空表是旧版自拟称号，不能补社区字图。
+            with Image.open(Path(__file__).with_name('title-2026.png'), formats=['PNG']) as glyph:
+                mask = glyph.getchannel('A')
+        else:
+            continue
+        masks.append(mask.crop(mask.getbbox()))
     if masks:
         night = template == TEMPLATES[2]
         width = sum(m.width for m in masks) + 50 * (len(masks) - 1)

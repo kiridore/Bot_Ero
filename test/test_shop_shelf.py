@@ -47,6 +47,16 @@ class TestShopShelf(unittest.TestCase):
         refresh_shop_items_from_database(self.db)
         self.assertEqual({pid: item["initial_stock"] for pid, item in SHOP_ITEMS.items()}, stock)
 
+    def test_yearbook_title_is_redeem_only(self):
+        self.assertEqual([tid for tid, item in TITLE_DEFS.items() if item["name"] == "2026"], [506])
+        self.assertEqual(TITLE_DEFS[506], {
+            "id": 506, "name": "2026", "rarity": "rare",
+            "description": "2026年度总结彩蛋", "unlock_type": "redeem",
+        })
+        self.assertNotIn(506, get_lottery_title_ids())
+        weekly_refresh_shop_shelf(self.db)
+        self.assertNotIn("title_506", dict(self.db.shop.all_stock()))
+
 
 if __name__ == "__main__":
     unittest.main()

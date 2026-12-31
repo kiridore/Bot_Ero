@@ -261,4 +261,5 @@ TITLE_DEFS = {
     503: {"id": 503, "name": "神秘", "rarity": "rare", "description": "感谢你购买烤鱼2027板油日历，祝你2027一切都好", "unlock_type": "redeem"},
     504: {"id": 504, "name": "大", "rarity": "rare", "description": "感谢你购买烤鱼2027板油日历，祝你2027一切都好", "unlock_type": "redeem"},
     505: {"id": 505, "name": "烤鱼", "rarity": "rare", "description": "感谢你购买烤鱼2027板油日历，祝你2027一切都好", "unlock_type": "redeem"},
+    506: {"id": 506, "name": "2026", "rarity": "rare", "description": "2026年度总结彩蛋", "unlock_type": "redeem"},
 }
