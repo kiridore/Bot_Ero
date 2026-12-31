@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "qu-ai-wei": {
+      "commit": "7489e16999fbfd71cf135af2e89c0f4a2930e618",
+      "computedHash": "1a46b4935bdfc108269c33d791f59229a7846bbd350b7db091bb0c2268dbfc78",
+      "skillPath": "SKILL.md",
+      "source": "LifelongLazyLearner/qu-ai-wei",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
