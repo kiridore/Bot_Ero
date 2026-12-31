@@ -31,7 +31,8 @@
 | [`onebot-protocol.md`](onebot-protocol.md) | OneBot v11 协议 | 消息收发 |
 | [`plugin-catalog.md`](plugin-catalog.md) | 全部插件注册表 | 查重、了解现有功能 |
 | [`llm-subsystem.md`](llm-subsystem.md) | LLM 子系统（已弃用） | 了解遗留设计，勿新增依赖 |
-| [`web-gallery.md`](web-gallery.md) | Web 应用（单进程 webapp：11 模块 + 全站登录门控） | Web 端开发 |
+| [`web-gallery.md`](web-gallery.md) | 单进程 webapp、全站登录门控及独立验收边界 | Web 端开发 |
+| [`yearbook-data.md`](yearbook-data.md) | 年度回顾固定输入、素材编辑与生成 | 年报制作与受保护回放 |
 | [`image-generation.md`](image-generation.md) | 图片生成 | 热度图/档案卡 |
 | [`timeline-protocol.md`](timeline-protocol.md) | 社区时间线事件协议 | 时间线事件发送/接收 |
 

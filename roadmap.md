@@ -1,6 +1,10 @@
 # BotEro 路线图
 
-> 当前版本 **1.60.1**（版本号单一来源 `core/config.py::BOTERO_VERSION`，完整变更见 [`CHANGELOG.md`](CHANGELOG.md)）。
+> 当前版本 **2.7.0**（版本号单一来源 `core/config.py::BOTERO_VERSION`，完整变更见 [`CHANGELOG.md`](CHANGELOG.md)）。
+
+## 2026 年度回顾本机回放（2.7.0）
+
+- [核验固定批次、一次选材和片段回放](specs/yearbook-data.md)。仅限制作机及回环验收，不向普通站点开放。
 
 ## 微博浏览器首页抓取（1.60.1）
 

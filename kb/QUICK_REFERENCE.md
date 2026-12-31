@@ -28,7 +28,9 @@
 | | `onebot_qq_volume` | ❌ | docker 卷路径，仅容器部署用 |
 | | `system_plugins` | ❌ | 系统插件白名单（缺省 = 内置 8 件套）；社区形态裁掉 message_logger/startup_changelog 等 |
 | `onebot` | `http_url` / `token` | 私有✅ | OneBot HTTP（拉 QQ 昵称）；社区形态可省 |
-| `paths` | `db` 等 7 键 | ❌ | 缺省即默认布局（`data.db`、`server_data/*`）；相对路径按项目根解析 |
+| `paths` | `db` 等 | ❌ | 缺省即默认布局（`data.db`、`server_data/*`）；相对路径按项目根解析 |
+| `paths` | `yearbook` | ❌ | 默认无。年度阅读根（只含 gate.json 和 releases/），不得指向制作库、输入或公开挂载 |
+| `yearbook` | `group_id` | ❌ | 默认无，仅核对来源群，不查群籍。`python -m webapp --yearbook-preview --host 127.0.0.1` 仅供本机验收；显式启用后社区登录即读共同内容；[操作与权限](../specs/yearbook-data.md) |
 | `webapp` | `host` / `port` | ❌ | `0.0.0.0` / `8765` |
 | `auth` | `salt` | ✅ | 登录密钥盐（HMAC；bot 生成与 webapp 验证共用） |
 | | `old_salts` | ❌ | 换盐后旧盐列表，旧密钥无感迁移 |

@@ -31,6 +31,10 @@ paths:
   user_settings: server_data/user_settings
   activity: server_data/activity_archive
   forum_images: server_data/forum_images
+  yearbook: ""  # 可选，年度验收独立私有根（gate.json、releases/）；不得与静态或媒体目录重叠
+
+yearbook:
+  group_id: ""  # 可选，仅核对年报来源群，不查读者群籍，不回退默认群；仅 --yearbook-preview --host 127.0.0.1 使用
 
 webapp:
   host: 0.0.0.0

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>板油还不可以休息哦 · 2026 年度回顾</title>
+  <script src="/shared/theme.js"></script>
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/motion.css">
+  <link rel="stylesheet" href="/static/yearbook.css">
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div class="imprint"><span>2026</span> 年度回顾</div>
+      <h1>板油还不可以休息哦</h1>
+      <svg class="landscape" viewBox="0 0 400 108" fill="none" aria-hidden="true">
+        <circle cx="273" cy="41" r="23" fill="var(--red)" opacity=".78"/>
+        <path fill="currentColor" opacity=".15" d="M28 102L112 70 138 76 207 31 229 43 239 40 296 75 341 61 400 92V108H28Z"/>
+        <path fill="currentColor" opacity=".36" d="M0 108L77 92 126 83 149 74 212 94 264 73 291 78 349 47 363 48 400 24V108Z"/>
+        <path fill="currentColor" opacity=".77" d="M130 108L209 101 267 90 309 94 355 76 400 63V108Z"/>
+        <path stroke="var(--paper)" stroke-width="2" d="M74 96h73m-28 4h89m62-17h50m-23 4h40M202 62h52m-33-4h48"/>
+        <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M128 32q11-1 16 5 1-7 10-10m7-12q7 0 10 4 1-5 7-6M93 54q7-1 10 3 2-5 8-6"/>
+      </svg>
+    </header>
+    <div id="status" role="status">正在读取年度统计…</div>
+    <button id="retry" hidden>重新读取</button>
+    <section id="stats" hidden aria-label="每日群聊统计">
+      <div class="ledger">
+        <div class="tools">
+          <h2>群聊日历</h2>
+          <div class="metrics" role="group" aria-label="统计指标">
+            <button id="messages" aria-pressed="true">消息数</button>
+            <button id="speakers" aria-pressed="false">发言人数</button>
+          </div>
+        </div>
+        <div id="days" aria-label="选择日期"></div>
+        <div class="pager">
+          <button id="prevPage">‹ 上一页</button>
+          <span id="pageNumber" aria-live="polite"></span>
+          <button id="nextPage">下一页 ›</button>
+        </div>
+      </div>
+      <aside id="detail" aria-label="当日详情">
+        <div id="selection" aria-live="polite"></div>
+        <div id="clips"></div>
+      </aside>
+      <footer>群聊统计截止时间 <time id="cutoff"></time>（北京时间）</footer>
+    </section>
+    <noscript>请启用 JavaScript 阅读年度回顾。</noscript>
+  </main>
+
+  <dialog id="replay" aria-labelledby="clipTitle">
+    <header class="replay-head">
+      <div><div id="clipDate"></div><h2 id="clipTitle"></h2></div>
+      <button id="closeReplay" autofocus>关闭回放</button>
+    </header>
+    <div class="jumps"><div id="highlights"></div><button id="jumpBack" hidden>返回原处</button></div>
+    <div id="thread" tabindex="0" aria-label="聊天回放"></div>
+  </dialog>
+
+  <dialog id="viewer" aria-label="查看图片">
+    <button id="closeViewer" autofocus>关闭图片</button>
+    <div id="picture" tabindex="0" aria-label="图片浏览区"></div>
+    <div id="controls" hidden>
+      <button id="zoomOut" aria-label="缩小">−</button>
+      <button id="zoomReset" aria-label="恢复适合窗口的大小"></button>
+      <button id="zoomIn" aria-label="放大">＋</button>
+      <button id="pause" hidden>暂停</button>
+    </div>
+  </dialog>
+
+  <script src="/shared/motion.js"></script>
+  <!-- 年度请求先检查会话和取消状态，再把当前会话的 401 交给共享登录出口。 -->
+  <script src="/static/yearbook.js"></script>
+  <script src="/shared/auth.js?v=3"></script>
+</body>
+</html>

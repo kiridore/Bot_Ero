@@ -3,7 +3,7 @@
 适用版本 **2.0.0+**。本文是面向客户端（web 前端、Flutter 移动/PC 端）的人类可读参考；**机器权威契约是 `GET /openapi.json`**（登录态可取，含全部参数与响应 schema，可配 openapi_generator 生成类型化客户端）。
 
 - 生产 Base URL：`https://littlero.tech`（本地联调 `http://127.0.0.1:8765`）
-- 全部 API 为 JSON over HTTP；未携带凭证访问非豁免端点 → `401 {"detail": "未登录"}`
+- 除二进制媒体外，API 为 JSON over HTTP；未携带凭证访问非豁免端点 → `401 {"detail": "未登录"}`
 - 获取 openapi 快照（提交进客户端仓库，契约变化在 PR diff 可见）：
 
 ```bash
@@ -29,7 +29,7 @@ curl -H "Authorization: Bearer <图库密钥>" https://littlero.tech/openapi.jso
 - **分页双形态**（全局无 `limit` 参数）：
   - 偏移列表：`?page=1&page_size=20` → `{"items": [...], "total": int, "page": int, "page_size": int, "has_more": bool?}`；`page_size` 上限逐端点在 openapi 声明；页码超界返回空 `items` 不报错；`page=0`/`page_size=0` → 422。
   - 游标信息流（时间线、论坛帖子/评论）：`?cursor=...&page_size=20` → `{"items": [...], "next_cursor": ...}`（时间线为 `events` 形态）；首页不传 cursor，续读传上次响应的 `next_cursor`，`next_cursor: null` 即取尽。
-- **媒体**：载荷内的图片引用一律为相对路径或文件名，客户端以 Base URL 拼接；六个媒体前缀（`/thumb/`、`/media/`、`/forum/media/`、`/archive/`、`/trpg/media/`、`/donate/media/`）均要求凭证（Flutter 的 Image 组件传 headers）。
+- **媒体**：载荷内的图片引用一律为相对路径或文件名，客户端以 Base URL 拼接；`/thumb/`、`/media/`、`/forum/media/`、`/archive/`、`/trpg/media/`、`/donate/media/`、`/api/yearbook/2026/media/` 均要求凭证。年度媒体必须由同源鉴权请求获取，不跟随重定向。
 - **时间格式**：`YYYY-MM-DD HH:MM:SS`（部分展示场景截断到 `YYYY-MM-DD HH:MM`）。
 - **契约演进**：默认只做 additive 变更（加字段/加端点）；破坏性变更会 minor bump 并在 CHANGELOG 显著标注，旧形态至少保留一个版本。
 
@@ -44,6 +44,22 @@ curl -H "Authorization: Bearer <图库密钥>" https://littlero.tech/openapi.jso
 | POST | `/api/auth/login` | 无 | 密钥换取会话信息 |
 | GET | `/api/auth/me` | 必须 | 当前用户昵称/头像 |
 | GET | `/api/nav` | 必须 | 导航卡片数组 `[{name, desc, url?, badge?, span?, links?[{label, url?, copy?}]}]`（主页网格 + 侧边栏数据源） |
+
+### 年度回顾（`yearbook`，仅本机验收）
+
+普通启动保留两条具名 JSON 的 OpenAPI 契约，**不读取年度包、不增加导航**，已登录访问年度路径返回 404。只在独立验收配置中指定 `yearbook.group_id`（仅防拿错来源群的包，不查读者群籍、不回退默认群）和 `paths.yearbook`（仅 `gate.json` 与 `releases/`，不得与工作区、静态或媒体目录重叠）。先启用已核验版本，再执行 `python -m webapp --yearbook-preview --host 127.0.0.1`，访问 `http://127.0.0.1:8765/yearbook/2026`（端口按实际配置）。该实例单进程、不反代，拒绝非回环客户端、异常 Host、代理头和非同源请求；除年度路径外仅接受登录页、登录及会话 API、站点图标、`/static/`、`/shared/`、`/api/nav`、`/openapi.json`，其他路径 404。
+
+| GET 路径 | 说明 |
+|---|---|
+| `/yearbook/2026` | 仅含页面结构，无内嵌年度数据；不进入 OpenAPI。 |
+| `/api/yearbook/2026/stats` | `yearbookStats` → `YearbookStats {revision, cutoff_ms, items, total, page, page_size}`。`page` 默认 1、最小 1；`page_size` 默认 31、范围 1–100。按北京时间自然日升序，越界返回空页。`YearbookDay {day, partial, has_gap, messages, speakers, clips}`，仅获准片段有 `YearbookLink {id, label}`。 |
+| `/api/yearbook/2026/replays/{clip}` | `yearbookReplay` → `YearbookReplay {revision, id, highlights, messages}`，无向外分页。`YearbookMessage {id, ms, nickname, avatar?, is_me, break_before, parts}`；`is_me` 仅由服务端按当前身份计算。`YearbookPart {kind, text?, target?, thumb?, media?, animated}`，`kind` 限 `text/at/face/reply/image/missing`。回复与精彩点只指向本段可见消息；`missing` 仅表示历史缺图，不带地址。 |
+| `/api/yearbook/2026/media/{asset}` | 头像、缩略图、原图和动图仅用此相对路径。逐次核对当前包、可见片段引用与文件摘要，返回完整图片 200（PNG、JPEG、GIF、WebP、BMP），不进入 OpenAPI。 |
+
+- `?` 表示响应字段始终存在、可为 null。时间戳为 UTC 毫秒，日期 `YYYY-MM-DD`。版次及对象 ID 是 32 位小写十六进制串。`revision` 是共同内容的发布版，换号不换版。切号时丢弃前一账号的阅读锚点，重新取 `is_me`；未发言者全部为假。遇新版丢弃旧页与旧链接，回到首页。
+- 页面、两个 JSON 接口及图片都校验社区登录（显式 Bearer 优先于根域 cookie）。任何已登录社区用户均能阅读启用的共同内容，不查名单、群籍或活跃度。后端只接受格式 2，响应前复核控制记录；作者映射仅用于判断当前账号，不返回客户端。年报响应 `Cache-Control: private, no-store`，条件请求和 Range 不跳过校验。
+- 未登录页面 302 到登录页，API/媒体 401；请求来源被拒 403，未启用、已停供、不可见或旧对象 404，非法分页 422，控制记录损坏或不可用 503。403、404、503 不注销社区身份。重新进入或后台恢复先重新取数，不沿用旧画面或旧图片。
+- 仅用合成材料验收：`python test/scripts/yearbook_fixture.py` 启动后在另一个终端设置输出的临时 `BOTERO_CONFIG` 并按上述命令启动回环实例。分别以 `login.key`、`other.key`、`reader.key` 登录，对比同名两位作者和无发言读者的本人方向。向临时目录 `control.txt` 每次写一条命令：`a`/`b` 切版，`suspend`/`restore` 停供与恢复，`fault`/`recover` 模拟控制错误与恢复，`stop` 结束。单独验证仅原图 401 时，关闭回环实例，保留夹具和临时配置，改用 `python test/scripts/yearbook_fixture.py serve`。
 
 ### 时间线（`timeline`）
 

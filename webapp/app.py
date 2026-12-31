@@ -3,6 +3,7 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,10 +27,13 @@ from webapp.tools.app import router as tools_router
 from webapp.weekly.app import router as weekly_router
 from webapp.donate.app import router as donate_router
 from webapp.appversion.app import router as appversion_router
+from webapp.yearbook.app import router as yearbook_router
+from webapp.yearbook.preview import preview_error
 
 SHARED_STATIC_DIR = Path(__file__).resolve().parent.parent / "core" / "web" / "static"
 
 app = FastAPI(title="BotEro Web", version="1.0.0")
+app.state.yearbook_preview = False
 
 # —— 全局登录门控 ——
 # 白名单：登录页/登录 API/静态资源；/api/timeline/events* 为 bot 事件上报
@@ -62,8 +66,17 @@ async def login_guard(request: Request, call_next):
 # /archive/ 媒体同理：活动作品可同名重传覆盖，同 URL 不重验证会让页面一直显示旧图
 @app.middleware("http")
 async def static_revalidate(request: Request, call_next):
+    if app.state.yearbook_preview:
+        error = await run_in_threadpool(preview_error, request)
+        if error:
+            return JSONResponse({"detail": "请求不可用"}, status_code=error,
+                                headers={"Cache-Control": "private, no-store"})
     resp = await call_next(request)
-    path = request.url.path
+    path = request.scope["path"]
+    if path.startswith(("/yearbook/", "/api/yearbook/")):
+        if resp.status_code == 422:
+            resp = JSONResponse({"detail": "分页参数无效"}, status_code=422)
+        resp.headers["Cache-Control"] = "private, no-store"
     if path.startswith(("/static/", "/shared/", "/archive/")) or path == "/api/nav":
         resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -136,6 +149,7 @@ app.include_router(tools_router)
 app.include_router(weekly_router)
 app.include_router(donate_router)
 app.include_router(appversion_router)
+app.include_router(yearbook_router)
 app.mount("/shared", StaticFiles(directory=SHARED_STATIC_DIR), name="shared")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 

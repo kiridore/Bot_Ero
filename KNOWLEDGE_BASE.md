@@ -38,7 +38,8 @@
 | [`specs/conventions.md`](specs/conventions.md) | 编码约定、隐式知识、路径、周边界 |
 | [`specs/database.md`](specs/database.md) | 数据库 Schema 概述、迁移规则 |
 | [`specs/onebot-protocol.md`](specs/onebot-protocol.md) | OneBot v11 协议、CQ 消息构造 |
-| [`specs/web-gallery.md`](specs/web-gallery.md) | Web 应用架构（单进程 webapp：11 模块 + 共享 core + 全站登录门控）、API 路由 |
+| [`specs/web-gallery.md`](specs/web-gallery.md) | Web 应用架构、共享认证、普通站点与专用验收实例边界、API 路由 |
+| [`specs/yearbook-data.md`](specs/yearbook-data.md) | [2026 年度回顾](docs/yearbook-2026.md) P0：核验固定批次、一次选材和配图排除；回放仅限回环验收，登录后读取共同内容，未公开 |
 | [`specs/image-generation.md`](specs/image-generation.md) | 图片生成子系统（热度图/档案卡） |
 | [`specs/timeline-protocol.md`](specs/timeline-protocol.md) | 社区时间线事件协议（Event Server / 发送方接入 / 撤回 / 占位符） |
 | [`specs/llm-subsystem.md`](specs/llm-subsystem.md) | LLM 子系统（已弃用） |
