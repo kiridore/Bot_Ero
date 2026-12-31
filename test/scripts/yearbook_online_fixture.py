@@ -35,6 +35,8 @@ from check_yearbook_access import AUTHOR, OTHER, READER, SITE, auth, client, rea
 from core.yearbook_format import ASSET, PAGES, REPORT, STORED, TEMPLATES, book_files
 
 HIGH, SINGLE, IMAGE = p0.THIRD, '900007', '900008'
+PUBLIC_ORIGIN = 'https://book.example'
+PUBLIC_HEADERS = {'Origin': PUBLIC_ORIGIN, 'Referer': PUBLIC_ORIGIN + '/yearbook/2026', 'Sec-Fetch-Site': 'same-origin'}
 ACCOUNTS = dict(login=AUTHOR, other=OTHER, reader=READER, single=SINGLE, image=IMAGE, high=HIGH)
 NAMES = {**p0.NAMES, SINGLE: '小帆', IMAGE: '晚霞'}
 TITLES = ('好久不见', '这一年的你', '你的年度足迹', '你的生物钟', '你最热闹的一天', '你的语言习惯',
@@ -238,7 +240,7 @@ class Fixture:
         self._write_gate()
 
 
-def setup(tmp, *, port=p0.PORT):
+def setup(tmp, *, port=p0.PORT, public_origin=None):
     work = Path(tmp).resolve()
     if 'core.config' in sys.modules or any(work.iterdir()):
         raise RuntimeError('请在全新进程和空临时目录中运行')
@@ -246,9 +248,12 @@ def setup(tmp, *, port=p0.PORT):
     root = work / 'yearbook'
     (work / 'donate').mkdir()
     site = f'http://{p0.HOST}:{port}'
+    yearbook = dict(group_id=p0.GROUP, online=True)
+    if public_origin is not None:
+        yearbook['public_origin'] = public_origin
     os.environ['BOTERO_CONFIG'] = write_config(
         str(work), paths=dict(yearbook=str(root), donate=str(work / 'donate')),
-        yearbook=dict(group_id=p0.GROUP, online=True), auth=dict(salt=token_hex(32)),
+        yearbook=yearbook, auth=dict(salt=token_hex(32)),
         bot=dict(edition='community', qq=p0.BOT, default_group=None, super_users=[int(OTHER)], ws_url='ws://127.0.0.1:1'),
         webapp=dict(host=p0.HOST, port=port), panel=dict(host=p0.HOST), timeline=dict(url=''),
         weekly=dict(web_base_url=site, notify=False), live=dict(flv_url=site))

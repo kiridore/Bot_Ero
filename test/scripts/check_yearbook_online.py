@@ -16,9 +16,9 @@ from threading import Event
 from unittest.mock import patch
 
 from _env import write_config
-from check_yearbook_access import AUTHOR, OTHER, PAGE, READER, STATS, auth, client, get, read
+from check_yearbook_access import AUTHOR, OTHER, PAGE, READER, SITE, STATS, auth, client, get, read
 from yearbook_fixture import GROUP, PORT, build_release, digest, sunset, write_json
-from yearbook_online_fixture import _build, setup
+from yearbook_online_fixture import PUBLIC_HEADERS, PUBLIC_ORIGIN, _build, setup
 
 API = '/api/yearbook/2026'
 EDITION = API + '/edition'
@@ -230,6 +230,94 @@ def check_wall(http, root, state):
     print('ok: 手动封存、仅同意快照、独立发行 PDF/HTML，撤下后旧下载和旧版再发行均失效')
 
 
+def check_public_origin(http):
+    from core.auth import make_login_key
+    from core.web.auth_deps import AUTH_COOKIE_NAME
+
+    wall, game = API + '/wall', API + '/challenges'
+    me = wall + '/me'
+    before = get(http, wall, 200, READER).json()
+    progress = get(http, game + '/current', 200, READER).json()
+    body = dict(revision=before['revision'], text='只在本站发表', expected='', image_action='keep')
+    cookie = {'Cookie': f'{AUTH_COOKIE_NAME}={make_login_key(READER)}'}
+    assert http.put(me, headers=PUBLIC_HEADERS, json=body).status_code == 401
+    for headers in (cookie, {**cookie, 'Authorization': 'Bearer   '}):
+        response = http.put(me, headers=headers, json=body)
+        assert response.status_code == 403, ('Cookie 不能代替缺失的 Bearer 令牌', response.status_code)
+    for fields in (
+        {'Origin': 'http://book.example'}, {'Origin': PUBLIC_ORIGIN + '.invalid'},
+        {'Origin': PUBLIC_ORIGIN + ':8443'}, {'Origin': SITE}, {'Origin': 'null'},
+        {'Referer': PUBLIC_ORIGIN + '.invalid/'}, {'Referer': SITE + PAGE},
+        {'Sec-Fetch-Site': 'cross-site'}, {'Sec-Fetch-Site': 'same-site'},
+        {'Origin': 'https://other.example', 'Referer': 'https://other.example' + PAGE,
+         'X-Forwarded-Host': 'other.example',
+         'X-Forwarded-Proto': 'https', 'Forwarded': 'host=other.example;proto=https'},
+    ):
+        headers = {**auth(READER), 'Origin': PUBLIC_ORIGIN, **fields}
+        assert http.put(me, headers=headers, json=body).status_code == 403
+        assert http.post(game, headers=headers, json={}).status_code == 403
+    for extra in [('Origin', PUBLIC_ORIGIN), ('Referer', SITE + PAGE), ('Sec-Fetch-Site', 'cross-site')]:
+        duplicate = list({**auth(READER), **PUBLIC_HEADERS}.items()) + [extra]
+        assert http.put(me, headers=duplicate, json=body).status_code == 403
+    assert get(http, wall, 200, READER).json() == before
+    assert get(http, game + '/current', 200, READER).json() == progress
+
+    created = http.put(me, headers={**cookie, **PUBLIC_HEADERS}, json=body)
+    assert created.status_code == 200, created.status_code
+    saved = get(http, wall, 200, READER).json()['mine']
+    assert saved == created.json()['mine'] and saved['text'] == body['text']
+    removal = dict(revision=body['revision'], expected=saved['version'])
+    assert http.request('DELETE', me, headers=auth(READER), json=removal).status_code == 200
+    print('ok: 反代直链、Cookie 与 Bearer、拒绝错误来源且不写留言和进度')
+
+
+def check_origin_settings(http, work):
+    from core import config
+    from webapp.app import app
+
+    # 无效正文 422 表示已通过来源检查，不在各组配置之间留下留言。
+    def probe(origin):
+        headers = {**auth(READER), 'Origin': origin, 'Referer': origin + PAGE}
+        return http.put(API + '/wall/me', headers=headers, json={}).status_code
+
+    with patch.object(app.state, 'yearbook_preview', True), patch.object(app.state, 'yearbook_port', PORT, create=True):
+        assert probe(SITE) == 422 and probe(PUBLIC_ORIGIN) == 403
+        assert http.put(API + '/wall/me', headers={**auth(READER), 'X-Forwarded-Proto': 'https'}, json={}).status_code == 403
+
+    port = PUBLIC_ORIGIN + ':8443'
+    invalid = (None, False, 0, [], {}, 'http://book.example', 'https://', 'https://*.example',
+               PUBLIC_ORIGIN + ':', PUBLIC_ORIGIN + ':0', PUBLIC_ORIGIN + ':65536',
+               'https://user:secret@book.example', PUBLIC_ORIGIN + PAGE, PUBLIC_ORIGIN + '//',
+               PUBLIC_ORIGIN + '?', PUBLIC_ORIGIN + '#', PUBLIC_ORIGIN + '\\', PUBLIC_ORIGIN + '\n',
+               ' https://book.example', PUBLIC_ORIGIN + ',https://other.example', 'https://bad..example',
+               'https://-bad.example', 'https://192.0.2.999', 'https://[bad::address]', 'https://[::::]')
+    valid = [({}, SITE), ({'public_origin': ''}, SITE), ({'public_origin': port + '/'}, port),
+             ({'public_origin': 'https://192.0.2.1'}, 'https://192.0.2.1'),
+             ({'public_origin': 'https://[2001:DB8::1]:443/'}, 'https://[2001:db8::1]')]
+    for section, allowed in [*valid, *(({'public_origin': item}, None) for item in invalid)]:
+        cfg = write_config(str(work / 'origins'), yearbook=section)
+        with patch.dict(os.environ, BOTERO_CONFIG=cfg):
+            settings = runpy.run_path(config.__file__)
+        # 单独初始化这一组配置的中间件；数据库和启用记录仍在合成站点。
+        with (
+            patch.object(config, 'YEARBOOK_PUBLIC_ORIGIN', settings['YEARBOOK_PUBLIC_ORIGIN']),
+            patch.object(app, 'middleware_stack', None),
+            patch('webapp.yearbook.writes.logger.error') as log,
+        ):
+            for origin in {SITE, PUBLIC_ORIGIN, port, allowed or SITE}:
+                assert probe(origin) == (422 if origin == allowed else 403), (section, origin)
+            if allowed is None:
+                assert http.put(API + '/wall/me', headers=auth(READER), json={}).status_code == 403
+                get(http, API + '/wall')
+                nav = http.get('/api/nav', headers=auth(READER))
+                assert nav.status_code == 200 and nav.headers['Cache-Control'] == 'no-cache'
+                assert log.call_count == 1 and 'yearbook.public_origin' in str(log.call_args)
+                assert 'secret' not in str(log.call_args)
+            else:
+                log.assert_not_called()
+    print('ok: 旧配置、端口、无效来源只禁止正式年报写入、预览仅回环')
+
+
 def check_quick(fixture, source):
     """使用合成回执走快捷部署，不能把上传件自身当作信任依据。"""
     from core import config
@@ -299,6 +387,7 @@ def check_quick(fixture, source):
             refused(HTTPException)
             assert gate.read_bytes() == before and installed.read_bytes() == raw + b'!'
             installed.write_bytes(raw)
+            check_public_origin(http)
             for uid in (READER, AUTHOR, OTHER):
                 get(http, PAGE, 200, uid)
                 assert 'X-Yearbook-Entry' not in get(http, EDITION, 200, uid).headers
@@ -496,8 +585,9 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='yearbook-settings-') as tmp:
         check_legacy(Path(tmp))
     with tempfile.TemporaryDirectory(prefix='yearbook-deployment-') as tmp:
-        fixture = setup(tmp)
+        fixture = setup(tmp, public_origin='https://BOOK.example:443/')
         with patch('core.onebot_client._call_onebot', side_effect=AssertionError) as onebot:
+            check_origin_settings(fixture.http, Path(tmp))
             check_preview(fixture, Path(tmp))
             check_online(fixture, Path(tmp))
             onebot.assert_not_called()

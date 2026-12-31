@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 from PIL import Image, PngImagePlugin
 
-from check_yearbook_access import AUTHOR, OTHER, READER, SITE, auth, get
-from yearbook_online_fixture import NAMES, setup
+from check_yearbook_access import AUTHOR, OTHER, READER, auth, get
+from yearbook_online_fixture import NAMES, PUBLIC_HEADERS, PUBLIC_ORIGIN, setup
 
 WALL = "/api/yearbook/2026/wall"
 ME = WALL + "/me"
@@ -57,7 +57,7 @@ def check(fixture):
         return get(http, WALL + query, 200, uid).json()
 
     def request(method, uid, payload, status: int | None = 200):
-        response = http.request(method, ME, headers={**auth(uid), "Origin": SITE}, json=payload)
+        response = http.request(method, ME, headers={**auth(uid), **PUBLIC_HEADERS}, json=payload)
         if status is None:
             return response.status_code
         assert response.status_code == status, (status, response.status_code, response.text[:120])
@@ -88,6 +88,10 @@ def check(fixture):
     assert fallback.startswith("年鉴读者·") and fallback != READER and page(READER)["signature"] == fallback
     assert page("900009")["signature"] != fallback
     assert page()["mine"] is None and not page()["sealed"]
+    posted = put(text="代理后发表", offline_consent=False)
+    assert page()["mine"] == posted and not posted["offline_consent"]
+    delete(AUTHOR, posted["version"])
+    assert page()["mine"] is None
     invalid_inputs: list[dict] = [
         {"text": "\r\n　 "}, {"text": "字" * 1001}, {"text": "a\x00b"}, {"text": 5},
         {"user_id": OTHER}, {"signature": "假名"}, {"offline_consent": 1}, {"images": [1, 2]},
@@ -237,5 +241,5 @@ def check(fixture):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="yearbook-wall-") as work:
-        check(setup(work))
+        check(setup(work, public_origin=PUBLIC_ORIGIN))
     print("ON-07: wall, private media, concurrency and consent snapshot passed")

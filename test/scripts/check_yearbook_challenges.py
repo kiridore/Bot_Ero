@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from check_yearbook_access import AUTHOR, OTHER, READER, REPLAYS, SITE, auth, client, get, read
-from yearbook_online_fixture import setup
+from check_yearbook_access import AUTHOR, OTHER, READER, REPLAYS, auth, client, get, read
+from yearbook_online_fixture import PUBLIC_HEADERS, PUBLIC_ORIGIN, setup
 
 API = '/api/yearbook/2026/challenges'
 CURRENT = API + '/current'
@@ -47,7 +47,7 @@ def check(f):
 
     def request(path, body, uid=AUTHOR, browser=http):
         return browser.request('DELETE' if path == CURRENT else 'POST', path,
-                               json={'revision': f.version, **body}, headers={**auth(uid), 'Origin': SITE})
+                               json={'revision': f.version, **body}, headers={**auth(uid), **PUBLIC_HEADERS})
 
     def write(path, body, status=200, uid=AUTHOR):
         result = request(path, body, uid)
@@ -74,6 +74,12 @@ def check(f):
         now = get(other_browser, CURRENT).json()
         assert now['current'] is None and not now['reviews'] and 'score_png_base64' not in now
 
+    turn = write(API, start('D00'))
+    refused = http.post(API + '/answer', json={'revision': f.version, **choose(turn)},
+                        headers={**auth(AUTHOR), 'Origin': 'https://other.example'})
+    assert refused.status_code == 403 and get(other_browser, CURRENT).json()['current'] == turn
+    write(CURRENT, dict(game=turn['game']))
+    assert_no_record()
     write(API, start('D05'), 422, OTHER)
     write(API, start('D05'), 422, READER)
     write(API, start('D01', 4), 422)
@@ -243,4 +249,4 @@ def check(f):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
-        check(setup(tmp))
+        check(setup(tmp, public_origin=PUBLIC_ORIGIN))
